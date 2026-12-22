@@ -6,7 +6,7 @@
 |---|---|---|
 | 일둘기의 모험 | `games/pigeon.html` | 버틴 시간(초) |
 | 랜덤 북카페 | `games/bookcafe.html` | 10문제 점수 |
-| 인지의 제왕 | `games/ring.html` | 통과한 서류 더미 + 반지 |
+| 인지의 제왕 | `games/ring.html` | 통과한 서류 더미 + 반지(연속으로 먹으면 콤보로 +3~+15) |
 | 동아리 운영 게임 | `games/club.html` | 심부름 점수 |
 | 상둘기의 주차전쟁 | `games/parking.html` | 해결한 민원 + 남은 시간 |
 
