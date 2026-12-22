@@ -10,9 +10,11 @@
     pigeon:   { title: '일둘기의 모험',   url: 'games/pigeon.html',   fmt: function (s) { return (+s).toFixed(1) + '초'; } },
     bookcafe: { title: '랜덤 북카페',     url: 'games/bookcafe.html', fmt: function (s) { return Math.round(s) + '점'; } },
     ring:     { title: '인지의 제왕',     url: 'games/ring.html',     fmt: function (s) { return Math.round(s) + '점'; } },
-    club:     { title: '동아리 운영 게임', url: 'games/club.html',     fmt: function (s) { return Math.round(s) + '점'; } }
+    club:     { title: '동아리 운영 게임', url: 'games/club.html',     fmt: function (s) { return Math.round(s) + '점'; } },
+    // minV: 이 게임을 받아 주는 랭킹 스크립트 버전
+    parking:  { title: '상둘기의 주차전쟁', url: 'games/parking.html', minV: 3, fmt: function (s) { return Math.round(s) + '점'; } }
   };
-  var ORDER = ['pigeon', 'bookcafe', 'ring', 'club'];
+  var ORDER = ['pigeon', 'bookcafe', 'ring', 'club', 'parking'];
 
   // ---- 작은 도구들 ----
   function esc(v) {
@@ -77,6 +79,7 @@
         if (game !== 'pigeon') return { rows: localTop(game), shared: false, note: '공용 랭킹 서버 업데이트 전이라 이 기기 기록만 보여요' };
         return { rows: (j.top || []).map(function (r) { return { name: r.name, score: r.time, detail: r.stage + '단계', key: r.key }; }), shared: true };
       }
+      if (serverV < (GAMES[game].minV || 2)) return { rows: localTop(game), shared: false, note: '공용 랭킹 서버 업데이트 전이라 이 기기 기록만 보여요' };
       return { rows: j.top || [], shared: true };
     })['catch'](function () {
       return { rows: localTop(game), shared: false, note: '공용 랭킹에 연결하지 못해서 이 기기 기록만 보여요' };
@@ -87,10 +90,11 @@
     saveLocal(game, row);
     var go = serverV === null ? top(game) : Promise.resolve();
     return go.then(function () {
+      if (serverV >= 2 && serverV < (GAMES[game].minV || 2)) throw new Error('old server');
       if (serverV >= 2) return request({ method: 'POST', body: JSON.stringify({ game: game, name: row.name, score: row.score, detail: row.detail || '', key: row.key }) });
       if (serverV === 1 && game === 'pigeon') return request({ method: 'POST', body: JSON.stringify({ name: row.name, time: row.score, stage: parseInt(row.detail, 10) || 1, key: row.key }) });
       throw new Error('no shared');
-    }).then(function () { return true; }, function () { return false; });
+    }).then(function (j) { return !(j && j.ok === false); }, function () { return false; });
   }
 
   function listHTML(game, res, myKey) {

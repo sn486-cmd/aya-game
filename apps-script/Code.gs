@@ -1,9 +1,13 @@
-// 비둘기 월드: 게임별 공용 랭킹 저장용 Apps Script (v2)
+// 비둘기 월드: 게임별 공용 랭킹 저장용 Apps Script (v3)
 // 구글 시트 > 확장 프로그램 > Apps Script 에 붙여 넣고,
 // 배포 > 배포 관리 > (연필) 수정 > 버전: 새 버전 > 배포 로 다시 배포하세요. 주소는 그대로 유지돼요.
 // 열: name | score | stage | key | at | game | detail  (예전 일둘기 기록은 game 칸이 비어 있어도 일둘기로 봐요)
 const SHEET = 'ranking';
-const GAMES = { pigeon: 900, bookcafe: 100000, ring: 100000, club: 1000000 }; // 게임별 최대 점수(장난 기록 거르기)
+const V = 3;
+// 게임별 최대 점수(장난 기록 거르기). 여기 없는 새 게임은 MAX_DEFAULT 로 받아서, 게임을 추가해도 다시 배포하지 않아도 돼요.
+const MAX = { pigeon: 900, bookcafe: 100000, ring: 100000, club: 1000000 };
+const MAX_DEFAULT = 1000000;
+const okGame_ = g => /^[a-z]{2,20}$/.test(g);
 
 function sheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -37,8 +41,8 @@ function json_(o) {
 
 function doGet(e) {
   const game = (e && e.parameter && e.parameter.game) || 'pigeon';
-  if (!GAMES[game]) return json_({ v: 2, top: [] });
-  return json_({ v: 2, top: top_(game) });
+  if (!okGame_(game)) return json_({ v: V, top: [] });
+  return json_({ v: V, top: top_(game) });
 }
 
 function doPost(e) {
@@ -47,15 +51,15 @@ function doPost(e) {
   try {
     const d = JSON.parse(e.postData.contents);
     const game = String(d.game || 'pigeon');
-    if (!GAMES[game]) return json_({ v: 2, ok: false });
+    if (!okGame_(game)) return json_({ v: V, ok: false });
     const name = String(d.name || '').trim().slice(0, 10);
     const score = Math.round(Number(d.score != null ? d.score : d.time) * 10) / 10;
     const detail = String(d.detail || (d.stage ? d.stage + '단계' : '')).slice(0, 20);
     const key = String(d.key || '').slice(0, 20);
-    if (!name || !(score > 0) || score > GAMES[game]) return json_({ v: 2, ok: false });
+    if (!name || !(score > 0) || score > (MAX[game] || MAX_DEFAULT)) return json_({ v: V, ok: false });
     const safe = s => (/^[=+\-@]/.test(s) ? "'" + s : s); // 수식 주입 방지
     sheet_().appendRow([safe(name), score, '', key, new Date(), game, safe(detail)]);
-    return json_({ v: 2, ok: true });
+    return json_({ v: V, ok: true });
   } finally {
     lock.releaseLock();
   }
