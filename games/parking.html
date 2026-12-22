@@ -108,7 +108,7 @@ const INFO={
      h:'성난 민원인과 부딪히면 3초를 빼앗겨요. 돌발 상황 ???도 조심!'},
   2:{t:'복지관 앞 이중주차',c:'"안쪽 노란 차 나가야 하는데 다 막혀 있어요!"',
      p:'얽혀 있는 차들을 발레파킹해서 안쪽의 노란 차를 오른쪽 출구로 빼 주세요.',
-     h:'옮길 차를 누르면 화살표가 떠요. 화살표를 누르면 한 칸씩 움직여요. 차를 끌어도 돼요.'},
+     h:'옮길 차를 누르면 화살표가 떠요. 화살표를 누르면 한 칸씩 움직여요. '+(touch?'':'키보드 방향키도 되고, ')+'차를 끌어도 돼요.'},
   3:{t:'차단기가 내려갔다',c:'"어… 여기 빌라 주차장이었어?"',
      p:'주차장에 갇혔어요! 어둠 속에 숨어 있는 빌라 주민을 찾아 차단기를 열어 달라고 하세요.',
      h:'가까워질수록 위쪽 안내가 뜨거워져요.'}
@@ -247,28 +247,31 @@ const KEY={ArrowRight:0,KeyD:0,ArrowLeft:1,KeyA:1,ArrowDown:2,KeyS:2,ArrowUp:3,K
 addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT')return;
   const k=KEY[e.code];if(k===undefined)return;
-  e.preventDefault();if(held.indexOf(k)<0)held.push(k);if(!e.repeat)queued=k;
+  e.preventDefault();
+  if(M&&M.type===2){if(mode==='play')nudge(k);return}
+  if(held.indexOf(k)<0)held.push(k);if(!e.repeat)queued=k;
 });
 addEventListener('keyup',e=>{const k=KEY[e.code];held=held.filter(v=>v!==k)});
 addEventListener('blur',()=>{held=[];stick=null});
+// 캔버스 좌표. 그림은 안내 띠(TOP)만큼 내려 그리므로 2스테이지 판정에서는 TOP을 뺀다
 function pos(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
 cv.addEventListener('pointerdown',e=>{
   if(mode!=='play')return;
   e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}
   const q=pos(e);
-  if(M.type===2)grab(q);else stick={x:q.x,y:q.y,cx:q.x,cy:q.y,dir:-1};
+  if(M.type===2){drop();M.pid=e.pointerId;q.y-=TOP;grab(q)}else stick={x:q.x,y:q.y,cx:q.x,cy:q.y,dir:-1};
 });
 cv.addEventListener('pointermove',e=>{
   if(mode!=='play')return;
   const q=pos(e);
-  if(M.type===2){slide(q);return}
+  if(M.type===2){q.y-=TOP;if(e.pointerId===M.pid)slide(q);return}
   if(!stick)return;
   const dx=q.x-stick.x,dy=q.y-stick.y,l=Math.hypot(dx,dy);
   stick.cx=q.x;stick.cy=q.y;
   if(l>14){const n=Math.abs(dx)>Math.abs(dy)?(dx>0?0:1):(dy>0?2:3);if(n!==stick.dir){stick.dir=n;queued=n}}
   if(l>46){stick.x=q.x-dx/l*46;stick.y=q.y-dy/l*46}
 });
-const release=()=>{stick=null;if(M&&M.type===2)drop()};
+const release=e=>{stick=null;if(M&&M.type===2&&e.pointerId===M.pid)drop()};
 cv.addEventListener('pointerup',release);cv.addEventListener('pointercancel',release);
 document.addEventListener('touchmove',e=>{if(e.target===cv&&e.cancelable)e.preventDefault()},{passive:false});
 
@@ -332,20 +335,46 @@ function range(c){
   else{while(c.x+lo>0&&!at(c.x+lo-1,c.y))lo--;while(c.x+c.n+hi<6&&!at(c.x+c.n+hi,c.y))hi++}
   return [lo,hi];
 }
-// 차를 누르면 선택(하이라이트), 화살표나 앞뒤 빈칸을 누르면 이동. 끌어서 옮기기도 가능
+// 차를 누르면 선택(하이라이트), 화살표를 누르거나 방향키로 이동. 끌어서 옮기기도 가능
 function carAt(x,y){return M.cars.find(o=>x>=o.x&&x<o.x+(o.v?1:o.n)&&y>=o.y&&y<o.y+(o.v?o.n:1))}
+// 선택한 차가 갈 수 있는 쪽의 화살표 위치 (그리기와 누르기 판정이 같이 씀)
+function arrows(){
+  const s=M.sel;if(!s)return [];
+  const r=range(s),o=[];
+  [-1,1].forEach(d=>{
+    if(d<0?r[0]>=0:r[1]<=0)return;
+    const e=d<0?-.5:s.n+.5;
+    o.push({d,x:PX+(s.x+(s.v?.5:e))*PS,y:PY+(s.y+(s.v?e:.5))*PS});
+  });
+  return o;
+}
+function carNear(x,y){ // 살짝 빗나가도 가장 가까운 차로
+  let b=carAt(x,y),m=.3;if(b)return b;
+  M.cars.forEach(o=>{
+    const w=o.v?1:o.n,h=o.v?o.n:1,d=Math.hypot(Math.max(o.x-x,0,x-o.x-w),Math.max(o.y-y,0,y-o.y-h));
+    if(d<m){m=d;b=o}
+  });
+  return b;
+}
 function grab(q){
-  if(M.drag)return;
-  const x=(q.x-PX)/PS,y=(q.y-PY)/PS,s=M.sel,c=carAt(x,y);
-  if(c){c.ox=0;M.sel=c;M.drag={c,q,r:range(c)};return}
-  if(s){
-    const lane=s.v?Math.floor(x)===s.x:Math.floor(y)===s.y,at=Math.floor(s.v?y:x),r=range(s),i=s.v?s.y:s.x;
-    if(lane){
-      const n=at<i?at-i:at-(i+s.n-1);
-      if(n&&n>=r[0]&&n<=r[1]){push(s,n);return}
-    }
+  const s=M.sel,t=M.tap,far=o=>Math.hypot(o.x-q.x,o.y-q.y),c=carNear((q.x-PX)/PS,(q.y-PY)/PS);
+  const REACH=c&&c!==s?32:44; // 화살표(반지름 27)보다 넉넉하게, 다른 차를 누른 거면 그 차가 먼저
+  let hit=null;
+  arrows().forEach(a=>{if(far(a)<REACH&&(!hit||far(a)<far(hit)))hit=a});
+  // 화살표는 차를 따라 옮겨 가므로, 같은 자리를 연달아 눌러도 계속 가게
+  if(s&&t&&t.c===s&&clock-t.at<.9&&far(t)<REACH&&(!hit||far(t)<far(hit)))hit=t;
+  if(hit){
+    M.tap={c:s,d:hit.d,x:hit.x,y:hit.y,at:clock};
+    if(range(s)[hit.d<0?0:1])push(s,hit.d);
+    return;
   }
-  M.sel=null;
+  M.tap=null;
+  if(c){c.ox=0;M.selAt=clock;M.sel=c;M.drag={c,q,r:range(c)}}else M.sel=null;
+}
+function nudge(k){ // 키보드 방향키로 선택한 차 옮기기
+  const s=M.sel,d=k%2?-1:1;
+  if(!s||M.drag||(k>1)!==!!s.v)return;
+  if(range(s)[d<0?0:1])push(s,d);
 }
 function push(c,n){ // n칸 옮기고 ox로 부드럽게 따라가기
   if(c.v)c.y+=n;else c.x+=n;
@@ -486,10 +515,12 @@ function drawPuzzle(){
   for(let i=1;i<6;i++){ctx.beginPath();ctx.moveTo(PX+i*PS,PY);ctx.lineTo(PX+i*PS,PY+S);ctx.moveTo(PX,PY+i*PS);ctx.lineTo(PX+S,PY+i*PS);ctx.stroke()}
   ctx.strokeStyle='#ffd23f';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(PX+S+3,ey);ctx.lineTo(PX+S+3,PY-3);ctx.lineTo(PX-3,PY-3);ctx.lineTo(PX-3,PY+S+3);ctx.lineTo(PX+S+3,PY+S+3);ctx.lineTo(PX+S+3,ey+PS);ctx.stroke();
   const ax=PX+S+16+Math.sin(clock*5)*4;ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.moveTo(ax,ey+16);ctx.lineTo(ax+26,ey+PS/2);ctx.lineTo(ax,ey+PS-16);ctx.fill();text('출구',PX+S+30,ey-14,15,'#ffd23f');
+  const stuck=!!M.sel&&!M.drag&&!arrows().length;
   M.cars.forEach(c=>{
     const x=c.x+(c.v?0:c.ox),y=c.y+(c.v?c.ox:0),l=c.n*PS-10;
     let cx=PX+(x+(c.v?.5:c.n/2))*PS;const cy=PY+(y+(c.v?c.n/2:.5))*PS;
     if(!c.i&&mode==='exit')cx+=M.out*M.out*200;
+    if(c===M.sel&&stuck&&clock-M.selAt<.35)cx+=Math.sin(clock*60)*4;
     if(c===M.sel){ // 선택한 차 하이라이트
       ctx.fillStyle='rgba(255,255,255,'+(.75+Math.sin(clock*7)*.2)+')';
       if(c.v)rr(cx-PS/2,cy-l/2-5,PS,l+10,20);else rr(cx-l/2-5,cy-PS/2,l+10,PS,20);
@@ -500,17 +531,15 @@ function drawPuzzle(){
   });
   const s=M.sel;
   if(s&&mode==='play'&&!(M.drag&&Math.abs(s.ox)>.1)){ // 갈 수 있는 쪽에만 화살표
-    const r=range(s),b=Math.sin(clock*7)*3;
-    [[r[0]<0,-1],[r[1]>0,1]].forEach(k=>{
-      if(!k[0])return;
-      const e=k[1]<0?-.5:s.n-.5+1,x=PX+(s.x+(s.v?.5:e))*PS,y=PY+(s.y+(s.v?e:.5))*PS;
-      ctx.save();ctx.translate(x,y);ctx.rotate((s.v?Math.PI/2:0)+(k[1]<0?Math.PI:0));
+    const b=Math.sin(clock*7)*3;
+    arrows().forEach(a=>{
+      ctx.save();ctx.translate(a.x,a.y);ctx.rotate((s.v?Math.PI/2:0)+(a.d<0?Math.PI:0));
       ctx.fillStyle='#ff5da2';ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,27,0,7);ctx.fill();ctx.stroke();
       ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(15+b,0);ctx.lineTo(1+b,-14);ctx.lineTo(1+b,-6);ctx.lineTo(-14+b,-6);ctx.lineTo(-14+b,6);ctx.lineTo(1+b,6);ctx.lineTo(1+b,14);ctx.closePath();ctx.fill();
       ctx.restore();
     });
   }
-  text(s?'화살표를 눌러 옮기세요':'옮길 차를 누르세요',W/2,PY-22,17,'#ffd23f');
+  text(stuck?'앞뒤가 막혔어요. 막은 차를 먼저 옮기세요':s?'화살표를 눌러 옮기세요':'옮길 차를 누르세요',W/2,PY-22,17,'#ffd23f');
   text(M.moves+'번 움직임',W/2,PY+S+34,17,'#fff');
 }
 function drawLot(){
