@@ -30,6 +30,12 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .ov.good{background:#ffd23f}
 .ov.bad{background:#b9c3cf}
 button{font:400 21px "Black Han Sans",sans-serif;background:var(--accent);color:#fff;border:3px solid var(--ink);border-radius:14px;padding:8px 26px;min-height:48px;cursor:pointer;-webkit-appearance:none}
+#pad{position:relative;height:132px;margin:10px auto 0;max-width:520px;touch-action:none}
+#pad[hidden]{display:none}
+#base{position:absolute;left:50%;top:0;width:124px;height:124px;margin-left:-62px;border-radius:50%;background:#ffb27d;border:4px solid var(--ink)}
+#base svg{position:absolute;left:0;top:0;width:100%;height:100%}
+#knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:var(--accent);border:4px solid var(--ink)}
+@media(max-height:620px){#pad{height:112px;margin-top:8px}#base{width:106px;height:106px;margin-left:-53px}#knob{width:46px;height:46px;margin:-23px 0 0 -23px}}
 </style>
 </head>
 <body>
@@ -42,6 +48,7 @@ button{font:400 21px "Black Han Sans",sans-serif;background:var(--accent);color:
   <canvas id="cv" width="480" height="720"></canvas>
   <div class="ov" id="ov"></div>
 </div>
+<div id="pad" hidden aria-label="이동 조이스틱"><div id="base"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 7l8 10H42zM50 93l8-10H42zM7 50l10-8v16zM93 50l-10-8v16z" fill="#1d1a14"/></svg><div id="knob"></div></div></div>
 <script src="../common.js?v=3"></script>
 <script>
 {
@@ -98,16 +105,16 @@ const SVG={
 const INFO={
   1:{t:'명함 보고 전화드렸는데요',c:'"차 좀 빼 주세요! 명함에 상둘기라고 적혀 있던데요?"',
      p:'누가 상둘기 명함을 차에 놓고 내렸어요. 하필 차는 저 멀리! 장애물 미로를 뚫고 차까지 가세요.',
-     h:'성난 민원인과 부딪히면 3초를 빼앗겨요.'},
+     h:'성난 민원인과 부딪히면 3초를 빼앗겨요. 돌발 상황 ???도 조심!'},
   2:{t:'복지관 앞 이중주차',c:'"안쪽 노란 차 나가야 하는데 다 막혀 있어요!"',
      p:'얽혀 있는 차들을 발레파킹해서 안쪽의 노란 차를 오른쪽 출구로 빼 주세요.',
-     h:'차를 끌어서 앞뒤로 움직여요. 옆으로는 못 가요.'},
+     h:'옮길 차를 누르면 화살표가 떠요. 화살표를 누르면 한 칸씩 움직여요. 차를 끌어도 돼요.'},
   3:{t:'차단기가 내려갔다',c:'"어… 여기 빌라 주차장이었어?"',
      p:'주차장에 갇혔어요! 어둠 속에 숨어 있는 빌라 주민을 찾아 차단기를 열어 달라고 하세요.',
      h:'가까워질수록 위쪽 안내가 뜨거워져요.'}
 };
-function moveHow(){return touch?'화면을 누른 채 가고 싶은 쪽으로 끌면 움직여요.':'방향키나 WASD로 움직여요.'}
-function overlay(html,cls){const o=$('ov');o.className='ov'+(cls?' '+cls:'');o.innerHTML=html;o.hidden=false;o.scrollTop=0}
+function moveHow(){return touch?'아래 조이스틱을 밀어서 움직여요.':'방향키나 WASD로 움직여요.'}
+function overlay(html,cls){const o=$('ov');o.className='ov'+(cls?' '+cls:'');o.innerHTML=html;o.hidden=false;o.scrollTop=0;fit()}
 function button(id,fn){$(id).addEventListener('click',fn);try{$(id).focus({preventScroll:true})}catch(e){}}
 function menu(){
   mode='menu';
@@ -117,7 +124,7 @@ function menu(){
 function intro(){
   const i=INFO[G.stage];mode='menu';build();hud();
   overlay(SVG.office+'<h2>'+G.day+'일차 · '+G.stage+'스테이지<br>'+i.t+'</h2><div class="call">'+i.c+'</div><p>'+i.p+'</p><div class="how">'+(G.stage===2?'':moveHow()+' ')+i.h+' 제한 시간 '+M.time+'초!</div><button id="b1" type="button">출동!</button>');
-  button('b1',()=>{$('ov').hidden=true;mode='play';held=[];queued=null;stick=null});
+  button('b1',()=>{$('ov').hidden=true;mode='play';held=[];queued=null;stick=null;fit()});
 }
 function clearStage(){
   const bonus=Math.ceil(M.time)*10,gain=500+bonus;
@@ -134,6 +141,37 @@ function fail(){
     else menu();
   });
 }
+
+// ---- 돌발: 에이야 과장 긴급출현 ----
+// 단계(1일차 1스테이지=1, 2일차 1스테이지=4 …)가 오를수록 더 자주 나오고 더 오래 쫓아와요
+const WALK=6.4,WARN=1.1;
+const level=()=>(G.day-1)*3+G.stage;
+const ayaGap=()=>(5+Math.random()*5)*Math.max(.4,1-(level()-1)*.07);
+const ayaStay=()=>Math.min(12,4+(level()-1)*.8);
+function newAya(){return {on:false,wait:ayaGap(),left:0,warn:0,w:null}}
+function updateAya(dt){
+  const a=M.aya,p=M.p;
+  if(!a.on){
+    a.wait-=dt;if(a.wait>0)return;
+    const d=dist(M.g,p.x,p.y),o=[];
+    d.forEach((r,y)=>r.forEach((v,x)=>{if(v>=7&&v<=11)o.push([x,y])}));
+    if(!o.length){a.wait=1;return}
+    const c=o[rand(o.length)];a.w=walker(c[0],c[1]);a.on=true;a.warn=WARN;a.left=ayaStay();
+    try{if(navigator.vibrate)navigator.vibrate(60)}catch(e){}
+    return;
+  }
+  if(a.warn>0){a.warn-=dt;return}
+  a.left-=dt;
+  const d=dist(M.g,p.x,p.y);
+  step(a.w,Math.min(5.6,4.4+level()*.12),dt,w=>{
+    let b=null,m=d[w.y][w.x];
+    DIRS.forEach(v=>{const x=w.x+v[0],y=w.y+v[1];if(free(x,y)&&d[y][x]>=0&&d[y][x]<m){m=d[y][x];b=v}});
+    return b;
+  });
+  if(!M.safe&&Math.hypot(a.w.px-p.px,a.w.py-p.py)<.75){hurt(5);a.left=0}
+  if(a.left<=0){a.on=false;a.wait=ayaGap()}
+}
+function hurt(n){M.safe=1.6;M.lost=n;M.time=Math.max(.1,M.time-n);try{if(navigator.vibrate)navigator.vibrate(120)}catch(e){}}
 
 // ---- 맵 만들기 ----
 function build(){
@@ -159,24 +197,26 @@ function buildMaze(hard){
     const v=o[rand(o.length)];g[c[1]+v[1]][c[0]+v[0]]=0;g[c[1]+v[1]*2][c[0]+v[0]*2]=0;st.push([c[0]+v[0]*2,c[1]+v[1]*2]);
   }
   // 샛길을 몇 개 뚫어서 민원인을 피해 갈 수 있게
-  let holes=Math.max(3,7-hard);
+  let holes=6;
   for(let k=0;k<400&&holes>0;k++){
     const x=1+rand(COLS-2),y=1+rand(ROWS-2);
     if(g[y][x]&&((x%2===0&&y%2===1)||(x%2===1&&y%2===0))){g[y][x]=0;holes--}
   }
-  const goal={x:COLS-2,y:ROWS-2},d=dist(g,1,1),foes=[];
-  for(let k=0;k<600&&foes.length<2+Math.floor(hard/2);k++){
+  // 차는 아래쪽에서 가장 멀리 돌아가야 하는 자리에
+  const d=dist(g,1,1),foes=[],goal={x:COLS-2,y:ROWS-2};
+  for(let y=ROWS-8;y<ROWS-1;y++)for(let x=1;x<COLS-1;x++)if(d[y][x]>d[goal.y][goal.x]){goal.x=x;goal.y=y}
+  for(let k=0;k<600&&foes.length<3+Math.floor(hard/2);k++){
     const x=1+rand(COLS-2),y=1+rand(ROWS-2);
     if(!g[y][x]&&d[y][x]>9&&Math.abs(x-goal.x)+Math.abs(y-goal.y)>4){const f=walker(x,y);f.v=DIRS[rand(4)];foes.push(f)}
   }
-  return {type:1,g,p:walker(1,1),goal,foes,safe:0,time:Math.max(22,40-hard*3)};
+  return {type:1,g,p:walker(1,1),goal,foes,safe:0,aya:newAya(),time:Math.ceil(d[goal.y][goal.x]/WALK*Math.max(2.1,2.8-hard*.12))+6};
 }
 function buildPuzzle(hard){
   const set=PUZ[Math.min(2,hard)];let s;
   do{s=set[rand(set.length)]}while(s===lastPuz);
   lastPuz=s;
   const cars=s.split(' ').map((c,i)=>({x:+c[0],y:+c[1],n:+c[2],v:+c[3],ox:0,i}));
-  return {type:2,cars,drag:null,moves:0,out:0,time:Math.max(60,[90,120,150][Math.min(2,hard)]-Math.max(0,hard-2)*15)};
+  return {type:2,cars,drag:null,moves:0,out:0,sel:null,time:Math.max(60,[90,120,150][Math.min(2,hard)]-Math.max(0,hard-2)*15)};
 }
 function buildLot(hard){
   let g,d,ok=false;
@@ -190,7 +230,7 @@ function buildLot(hard){
     d=dist(g,7,ROWS-2);let n=0;
     d.forEach(r=>r.forEach(v=>{if(v>=0)n++}));ok=n>95;
   }
-  const m={type:3,g,p:walker(7,ROWS-2),found:0,gate:0,talk:0,time:Math.max(35,70-hard*5),view:Math.max(2.6,3.6-hard*.2)};
+  const m={type:3,g,p:walker(7,ROWS-2),found:0,talk:0,safe:0,aya:newAya(),time:Math.max(35,70-hard*5),view:Math.max(2.6,3.6-hard*.2)};
   m.npc=hide(m);
   return m;
 }
@@ -232,6 +272,28 @@ const release=()=>{stick=null;if(M&&M.type===2)drop()};
 cv.addEventListener('pointerup',release);cv.addEventListener('pointercancel',release);
 document.addEventListener('touchmove',e=>{if(e.target===cv&&e.cancelable)e.preventDefault()},{passive:false});
 
+// 하단 조이스틱 (터치 기기의 1, 3스테이지)
+const pad=$('pad'),base=$('base'),knob=$('knob');let padId=null;
+function padMove(e){
+  const r=base.getBoundingClientRect(),R=r.width/2,dx=e.clientX-r.left-R,dy=e.clientY-r.top-R,l=Math.hypot(dx,dy)||1,m=Math.min(l,R*.62);
+  knob.style.transform='translate('+(dx/l*m)+'px,'+(dy/l*m)+'px)';
+  const h=dx>0?0:1,v=dy>0?2:3,ax=Math.abs(dx),ay=Math.abs(dy);
+  let dir=-1,alt=-1;
+  if(l>R*.18){dir=ax>ay?h:v;if(Math.min(ax,ay)>Math.max(ax,ay)*.4)alt=ax>ay?v:h}
+  if(stick&&stick.pad&&dir>=0&&dir!==stick.dir)queued=dir;
+  stick={pad:true,dir,alt};
+}
+function padEnd(){padId=null;stick=null;knob.style.transform=''}
+pad.addEventListener('pointerdown',e=>{
+  if(padId!==null)return;
+  e.preventDefault();padId=e.pointerId;try{pad.setPointerCapture(e.pointerId)}catch(x){}
+  stick={pad:true,dir:-1,alt:-1};padMove(e);
+});
+pad.addEventListener('pointermove',e=>{if(e.pointerId===padId)padMove(e)});
+['pointerup','pointercancel'].forEach(t=>pad.addEventListener(t,e=>{if(e.pointerId===padId)padEnd()}));
+pad.addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
+pad.addEventListener('contextmenu',e=>e.preventDefault());
+
 // 칸 단위로 걷기
 function step(o,sp,dt,next){
   let left=sp*dt;
@@ -250,6 +312,7 @@ function playerNext(o){
   if(can(want))return DIRS[want];
   if(want>=0){ // 누른 쪽이 막혀 있으면 가던 길로 계속
     if(!stick&&held.length>1&&can(held[held.length-2]))return DIRS[held[held.length-2]];
+    if(stick&&can(stick.alt))return DIRS[stick.alt];
     if((o.dx||o.dy)&&free(o.x+o.dx,o.y+o.dy)&&(DIRS[want][0]!==-o.dx||DIRS[want][1]!==-o.dy))return [o.dx,o.dy];
   }
   o.dx=o.dy=0;return null;
@@ -269,10 +332,25 @@ function range(c){
   else{while(c.x+lo>0&&!at(c.x+lo-1,c.y))lo--;while(c.x+c.n+hi<6&&!at(c.x+c.n+hi,c.y))hi++}
   return [lo,hi];
 }
+// 차를 누르면 선택(하이라이트), 화살표나 앞뒤 빈칸을 누르면 이동. 끌어서 옮기기도 가능
+function carAt(x,y){return M.cars.find(o=>x>=o.x&&x<o.x+(o.v?1:o.n)&&y>=o.y&&y<o.y+(o.v?o.n:1))}
 function grab(q){
-  const x=(q.x-PX)/PS,y=(q.y-PY)/PS;
-  const c=M.cars.find(o=>x>=o.x&&x<o.x+(o.v?1:o.n)&&y>=o.y&&y<o.y+(o.v?o.n:1));
-  if(c)M.drag={c,q,r:range(c)};
+  if(M.drag)return;
+  const x=(q.x-PX)/PS,y=(q.y-PY)/PS,s=M.sel,c=carAt(x,y);
+  if(c){c.ox=0;M.sel=c;M.drag={c,q,r:range(c)};return}
+  if(s){
+    const lane=s.v?Math.floor(x)===s.x:Math.floor(y)===s.y,at=Math.floor(s.v?y:x),r=range(s),i=s.v?s.y:s.x;
+    if(lane){
+      const n=at<i?at-i:at-(i+s.n-1);
+      if(n&&n>=r[0]&&n<=r[1]){push(s,n);return}
+    }
+  }
+  M.sel=null;
+}
+function push(c,n){ // n칸 옮기고 ox로 부드럽게 따라가기
+  if(c.v)c.y+=n;else c.x+=n;
+  c.ox-=n;M.moves++;
+  if(c.i===0&&c.x===4&&mode==='play'){mode='exit';M.out=0;M.sel=null}
 }
 function slide(q){
   const d=M.drag;if(!d)return;
@@ -281,32 +359,33 @@ function slide(q){
 }
 function drop(){
   const d=M.drag;if(!d)return;
-  const n=Math.round(d.c.ox);d.c.ox=0;M.drag=null;
-  if(n){if(d.c.v)d.c.y+=n;else d.c.x+=n;M.moves++}
-  if(d.c.i===0&&d.c.x===4&&mode==='play'){mode='exit';M.out=0}
+  M.drag=null;
+  const o=d.c.ox,l=Math.abs(o),n=l<.22?0:Math.sign(o)*Math.max(1,Math.round(l)); // 짧게 밀어도 한 칸은 움직이게
+  if(n)push(d.c,n);
 }
 
 // ---- 진행 ----
 function hud(){$('hud').textContent=G.day+'일차 · '+G.score+'점'}
 function update(dt){
   clock+=dt;
+  if(M&&M.type===2)M.cars.forEach(c=>{if(!M.drag||M.drag.c!==c)c.ox=Math.abs(c.ox)<.01?0:c.ox*Math.pow(.000001,dt)});
   if(mode==='exit'){M.out+=dt;if(M.out>1.3)clearStage();return}
   if(mode==='talk'){M.talk-=dt;if(M.talk<=0){if(M.found>=2){mode='exit';M.out=0}else mode='play'}return}
   if(mode!=='play')return;
   M.time-=dt;
   if(M.time<=0){M.time=0;if(M.drag)M.drag=null;fail();return}
   if(M.type===2)return;
-  const p=M.p;step(p,7.5,dt,playerNext);
+  const p=M.p;step(p,WALK,dt,playerNext);
+  M.safe=Math.max(0,M.safe-dt);updateAya(dt);
   if(M.type===1){
-    M.safe=Math.max(0,M.safe-dt);
     M.foes.forEach(f=>{
       step(f,2.6+G.day*.2,dt,foeNext);
-      if(!M.safe&&Math.hypot(f.px-p.px,f.py-p.py)<.7){M.safe=1.6;M.time=Math.max(.1,M.time-3)}
+      if(!M.safe&&Math.hypot(f.px-p.px,f.py-p.py)<.7)hurt(3)
     });
     if(p.px===M.goal.x&&p.py===M.goal.y){mode='exit';M.out=0}
   }else if(Math.hypot(M.npc.x-p.px,M.npc.y-p.py)<1.1){
-    M.found++;M.talk=2.6;mode='talk';held=[];queued=null;stick=null;
-    p.px=p.x;p.py=p.y;
+    M.found++;M.talk=2.6;mode='talk';held=[];queued=null;if(!stick||!stick.pad)stick=null;
+    p.px=p.x;p.py=p.y;M.aya=newAya();
     if(M.found===1){M.old=M.npc;M.npc=hide(M);G.score+=200;hud()}
   }
 }
@@ -345,6 +424,30 @@ function person(x,y,shirt,mad){
   if(mad){ctx.strokeStyle='#e63946';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(7,-15);ctx.lineTo(12,-10);ctx.moveTo(12,-15);ctx.lineTo(7,-10);ctx.stroke()}
   ctx.restore();
 }
+function drawAya(){
+  const a=M.aya;if(!a||!a.on||mode==='exit'||mode==='talk')return;
+  const x=(a.w.px+.5)*C,y=(a.w.py+.5)*C,warn=a.warn>0;
+  ctx.save();ctx.translate(x,y);
+  ctx.fillStyle='rgba(230,57,70,'+(warn?.3+Math.sin(clock*20)*.2:.28)+')';ctx.beginPath();ctx.arc(0,0,warn?26:21,0,7);ctx.fill();
+  if(a.left<1.2&&Math.floor(a.left*10)%2)ctx.globalAlpha=.35; // 곧 사라짐
+  ctx.translate(0,warn?0:Math.sin(clock*24)*1.5);ctx.strokeStyle='#1d1a14';ctx.lineWidth=1.8;
+  ctx.fillStyle='#3d2418';rr(-11,-15,22,25,9);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#9d0208';rr(-9,3,18,13,5);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#ffd7b5';ctx.beginPath();ctx.arc(0,-4,8,0,7);ctx.fill();
+  ctx.fillStyle='#3d2418';ctx.beginPath();ctx.arc(0,-6,8.5,Math.PI,0);ctx.fill();
+  ctx.fillStyle='#1d1a14';ctx.fillRect(-4,-5,2,2.5);ctx.fillRect(2,-5,2,2.5);
+  ctx.fillStyle='#d00000';ctx.beginPath();ctx.arc(0,1,2.8,0,7);ctx.fill();
+  ctx.fillStyle='#fff';ctx.fillRect(9,2,9,12);ctx.strokeRect(9,2,9,12);
+  ctx.restore();
+  const s=warn?'에이야 과장 긴급출현!':'결과보고서 오늘까지 내라 에이야~';
+  ctx.font='900 19px "Noto Sans KR",sans-serif';
+  const w=ctx.measureText(s).width+20,bx=Math.max(4,Math.min(W-w-4,x-w/2)),by=y<70?y+22:y-54;
+  ctx.fillStyle=warn?'#e63946':'#fff';ctx.strokeStyle='#1d1a14';ctx.lineWidth=2.5;rr(bx,by,w,33,11);ctx.fill();ctx.stroke();
+  text(s,bx+w/2,by+17,19,warn?'#fff':'#1d1a14');
+}
+function drawLost(){
+  if(M.safe>.6&&mode==='play')text('-'+M.lost+'초!',(M.p.px+.5)*C,Math.max(16,(M.p.py-.3)*C),20,M.type===3?'#ff8fa3':'#e63946');
+}
 const PAINT=['#457b9d','#e76f51','#2a9d8f','#9d4edd','#e9ecef','#588157','#d62828','#8d99ae'];
 function block(x,y){ // 미로 장애물: 화단, 상자, 라바콘, 화분
   const X=x*C,Y=y*C,k=(x*7+y*13+x*y*3)%5,edge=!x||!y||x===COLS-1||y===ROWS-1;
@@ -366,7 +469,7 @@ function drawMaze(){
   M.foes.forEach(f=>{person((f.px+.5)*C,(f.py+.5)*C,'#9d4edd',true)});
   const p=M.p;
   if(mode!=='exit'&&(!M.safe||Math.floor(M.safe*10)%2))sang((p.px+.5)*C,(p.py+.5)*C,p.face,p.dx||p.dy);
-  if(M.safe>.6)text('-3초!',(p.px+.5)*C,(p.py-.3)*C,18,'#e63946');
+  drawAya();drawLost();
 }
 function drawPuzzle(){
   ctx.fillStyle='#59616b';ctx.fillRect(0,0,W,H);
@@ -387,9 +490,27 @@ function drawPuzzle(){
     const x=c.x+(c.v?0:c.ox),y=c.y+(c.v?c.ox:0),l=c.n*PS-10;
     let cx=PX+(x+(c.v?.5:c.n/2))*PS;const cy=PY+(y+(c.v?c.n/2:.5))*PS;
     if(!c.i&&mode==='exit')cx+=M.out*M.out*200;
+    if(c===M.sel){ // 선택한 차 하이라이트
+      ctx.fillStyle='rgba(255,255,255,'+(.75+Math.sin(clock*7)*.2)+')';
+      if(c.v)rr(cx-PS/2,cy-l/2-5,PS,l+10,20);else rr(cx-l/2-5,cy-PS/2,l+10,PS,20);
+      ctx.fill();ctx.strokeStyle='#ff5da2';ctx.lineWidth=4;ctx.stroke();
+    }
     car(cx,cy,l,PS-14,c.i?PAINT[c.i%PAINT.length]:'#ffd23f',c.v?-Math.PI/2:0);
     if(!c.i)text('빼 주세요',cx-8,cy,14,'#1d1a14');
   });
+  const s=M.sel;
+  if(s&&mode==='play'&&!(M.drag&&Math.abs(s.ox)>.1)){ // 갈 수 있는 쪽에만 화살표
+    const r=range(s),b=Math.sin(clock*7)*3;
+    [[r[0]<0,-1],[r[1]>0,1]].forEach(k=>{
+      if(!k[0])return;
+      const e=k[1]<0?-.5:s.n-.5+1,x=PX+(s.x+(s.v?.5:e))*PS,y=PY+(s.y+(s.v?e:.5))*PS;
+      ctx.save();ctx.translate(x,y);ctx.rotate((s.v?Math.PI/2:0)+(k[1]<0?Math.PI:0));
+      ctx.fillStyle='#ff5da2';ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,27,0,7);ctx.fill();ctx.stroke();
+      ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(15+b,0);ctx.lineTo(1+b,-14);ctx.lineTo(1+b,-6);ctx.lineTo(-14+b,-6);ctx.lineTo(-14+b,6);ctx.lineTo(1+b,6);ctx.lineTo(1+b,14);ctx.closePath();ctx.fill();
+      ctx.restore();
+    });
+  }
+  text(s?'화살표를 눌러 옮기세요':'옮길 차를 누르세요',W/2,PY-22,17,'#ffd23f');
   text(M.moves+'번 움직임',W/2,PY+S+34,17,'#fff');
 }
 function drawLot(){
@@ -408,12 +529,13 @@ function drawLot(){
   const p=M.p,talk=mode==='talk';
   const n=talk&&M.found===1?M.old:M.npc;
   person((n.x+.5)*C,(n.y+.5)*C,'#2a9d8f');
-  if(mode!=='exit')sang((p.px+.5)*C,(p.py+.5)*C,p.face,(p.dx||p.dy)&&!talk);
+  if(mode!=='exit'&&(!M.safe||talk||Math.floor(M.safe*10)%2))sang((p.px+.5)*C,(p.py+.5)*C,p.face,(p.dx||p.dy)&&!talk);
   if(mode!=='exit'){
     const x=(p.px+.5)*C,y=(p.py+.5)*C,r=M.view*C,g=ctx.createRadialGradient(x,y,r*.55,x,y,r*1.25);
     g.addColorStop(0,'rgba(14,16,28,0)');g.addColorStop(1,'rgba(14,16,28,.965)');
     ctx.fillStyle=g;ctx.fillRect(0,0,W,ROWS*C);
   }else car(7.5*C,(ROWS-2.2)*C+M.out*M.out*70,44,24,'#e63946',Math.PI/2);
+  drawAya();drawLost();
   // 차단기는 어두워도 보이게
   ctx.save();ctx.translate(6*C+4,gy+10);ctx.rotate(-open*1.35);ctx.fillStyle='#fff';ctx.fillRect(0,-5,3*C-8,10);ctx.fillStyle='#e63946';for(let i=0;i<4;i++)ctx.fillRect(i*22+4,-5,11,10);ctx.restore();
   if(talk){
@@ -424,6 +546,7 @@ function drawLot(){
   }
 }
 function hint(){
+  if(M.aya&&M.aya.on&&mode==='play')return '에이야 과장이다! 도망쳐!';
   if(M.type===1)return '차까지 달려가세요!';
   if(M.type===2)return '노란 차를 출구로!';
   if(mode==='exit')return '차단기가 열렸다!';
@@ -434,7 +557,7 @@ function draw(){
   if(!M){ctx.fillStyle='#59616b';ctx.fillRect(0,0,W,H);return}
   ctx.save();ctx.translate(0,TOP);
   if(M.type===1)drawMaze();else if(M.type===2)drawPuzzle();else drawLot();
-  if(stick&&mode==='play'){ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(stick.x,stick.y-TOP,34,0,7);ctx.fill();ctx.fillStyle='rgba(230,57,70,.75)';ctx.beginPath();ctx.arc(stick.cx,stick.cy-TOP,16,0,7);ctx.fill()}
+  if(stick&&!stick.pad&&mode==='play'){ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(stick.x,stick.y-TOP,34,0,7);ctx.fill();ctx.fillStyle='rgba(230,57,70,.75)';ctx.beginPath();ctx.arc(stick.cx,stick.cy-TOP,16,0,7);ctx.fill()}
   ctx.restore();
   // 안내 띠와 남은 시간
   ctx.fillStyle='#1d1a14';ctx.fillRect(0,0,W,TOP);
@@ -446,12 +569,14 @@ function loop(ts){
   update(dt);draw();requestAnimationFrame(loop);
 }
 function fit(){
-  const hd=document.querySelector('header').offsetHeight;
+  const joy=touch&&$('ov').hidden&&M&&M.type!==2;
+  if($('pad').hidden===joy){$('pad').hidden=!joy;if(!joy)padEnd()}
+  const hd=document.querySelector('header').offsetHeight+(joy?$('pad').offsetHeight+8:0);
   const aw=Math.min(window.innerWidth-24,520),ah=window.innerHeight-hd-18;
   let w=aw,h=w*H/W;if(h>ah){h=ah;w=h*W/H}
   const b=$('box');b.style.width=Math.floor(w)+'px';b.style.height=Math.floor(h)+'px';
 }
-fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));
+addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));
 menu();requestAnimationFrame(loop);
 }
 </script>
