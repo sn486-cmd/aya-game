@@ -113,7 +113,7 @@ h1{font:400 22px/1.05 "Black Han Sans",sans-serif;margin:0 10px;flex:1 1 auto;co
     <ul>
       <li><b>1.</b> 인지가 주문하면 그 동아리를 눌러 일을 시켜요.</li>
       <li><b>2.</b> 완성되면 한 번 더 눌러 인지에게 전달해요.</li>
-      <li><b>3.</b> 안 시킨 일을 시키면 <b>-50점</b>에 ♥도 1개 사라져요.</li>
+      <li><b>3.</b> 안 시킨 일은 <b>-50점</b>. 0점 밑으로 가면 ♥도 -1!</li>
       <li><b>4.</b> 너무 늦어도 ♥가 1개 사라져요. 0개가 되면 끝!</li>
       <li><b>5.</b> 동아리마다 작업 시간이 달라요. 지치면 느려져요.</li>
       <li><b>6.</b> 점수가 쌓이면 새 동아리가 창설돼요.</li>
@@ -249,14 +249,14 @@ function tapClub(i){
   if(!G.reqs.some(r=>r.ci===i)){wrong(i);return}
   startJob(k);
 }
-function wrong(i){ // 아무도 시키지 않은 일: 감점 + 라이프 1개 + 콤보 끊김
+function wrong(i){ // 아무도 시키지 않은 일: 감점 + 콤보 끊김. 총점이 0점 아래로 내려가면 라이프 1개를 잃고 0점부터 다시
   const k=G.clubs[i],el=$('cl'+i);
   if(G.hearts<=0||G.t<k.safe)return; // 방금 전달했거나 주문이 막 사라진 순간의 연타는 봐줌
   k.safe=G.t+.5;
-  const lost=Math.min(WRONG,G.score);
-  G.score-=lost;G.hearts--;G.combo=0;G.wrong++;hud();
+  const under=G.score<WRONG;
+  G.score=under?0:G.score-WRONG;if(under)G.hearts--;G.combo=0;G.wrong++;hud();
   el.className='club bad';setTimeout(()=>{el.className='club'},300);
-  toast('지금은 '+k.c.item+' 안 시켰어요!'+(lost?' -'+lost+'점':'')+' ♥-1',true);
+  toast('지금은 '+k.c.item+' 안 시켰어요!'+' -'+WRONG+'점'+(under?' ♥-1':''),true);
   say(['그거 말고~','내가 언제 그거 시켰어?','주문을 잘 들어야지!'][Math.floor(Math.random()*3)],'mad');
   try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}
 }
