@@ -70,6 +70,16 @@ h1{font:400 22px/1.05 "Black Han Sans",sans-serif;margin:0 10px;flex:1 1 auto;co
 .ov li{margin:4px 0}
 .ov li b{color:var(--gold)}
 .go{font:400 22px "Black Han Sans",sans-serif;background:var(--accent);color:#fff;border:3px solid #fff;border-radius:14px;padding:10px 28px;min-height:48px;cursor:pointer;-webkit-appearance:none}
+.end{position:fixed;left:0;top:0;right:0;bottom:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;text-align:center;background:#6a040f;color:#fff;overflow:auto}
+.end[hidden]{display:none}
+.end>*{flex:0 0 auto}
+.end h2{font:400 34px/1.1 "Black Han Sans",sans-serif;margin:0 0 14px;color:var(--gold)}
+.end .yell{position:relative;background:#fff;color:var(--accent);border:4px solid var(--ink);border-radius:20px;padding:12px 22px;font:400 32px/1.2 "Black Han Sans",sans-serif}
+.end .yell::after{content:"";position:absolute;left:50%;bottom:-13px;width:18px;height:18px;margin-left:-4px;background:#fff;border-right:4px solid var(--ink);border-bottom:4px solid var(--ink);transform:rotate(45deg)}
+.end svg{width:min(64vw,250px);height:min(61vw,238px);margin:12px 0 4px;animation:rage .16s infinite alternate}
+.end p{margin:0 0 14px;font-size:15px;max-width:24em;word-break:keep-all}
+.end .go:disabled{opacity:.6}
+@keyframes rage{from{transform:translate(-2px,1px) rotate(-1deg)}to{transform:translate(2px,-1px) rotate(1deg)}}
 @media (max-height:620px){ /* 작은 휴대폰에서도 여섯 동아리가 한 화면에 보이게 */
   .boss{min-height:88px;padding-top:6px}.boss svg{flex-basis:70px;width:70px;height:80px}
   .say{font-size:15px;min-height:44px;padding:6px 12px;margin-bottom:12px}.label{margin:5px 12px 3px}
@@ -103,14 +113,21 @@ h1{font:400 22px/1.05 "Black Han Sans",sans-serif;margin:0 10px;flex:1 1 auto;co
     <ul>
       <li><b>1.</b> 인지가 주문하면 그 동아리를 눌러 일을 시켜요.</li>
       <li><b>2.</b> 완성되면 한 번 더 눌러 인지에게 전달해요.</li>
-      <li><b>3.</b> 안 시킨 일을 시키면 <b>-50점</b>, 콤보도 끊겨요.</li>
-      <li><b>4.</b> 늦으면 신뢰(♥)가 깎여요. 3번 늦으면 끝!</li>
+      <li><b>3.</b> 안 시킨 일을 시키면 <b>-50점</b>에 ♥도 1개 사라져요.</li>
+      <li><b>4.</b> 너무 늦어도 ♥가 1개 사라져요. 0개가 되면 끝!</li>
       <li><b>5.</b> 동아리마다 작업 시간이 달라요. 지치면 느려져요.</li>
       <li><b>6.</b> 점수가 쌓이면 새 동아리가 창설돼요.</li>
     </ul>
     <button class="go" id="go">동아리 소집</button>
   </div>
 </div>
+</div>
+<div class="end" id="end" role="dialog" aria-modal="true" hidden>
+  <h2>게임 오버</h2>
+  <div class="yell">남양주로 따라와..</div>
+  <svg viewBox="-14 -6 132 126" aria-hidden="true" id="endBird"></svg>
+  <p id="endInfo"></p>
+  <button class="go" id="endGo" type="button">기록 남기기</button>
 </div>
 <script src="../common.js?v=3"></script>
 <script>
@@ -157,6 +174,12 @@ function inji(mood){
     '<path d="M30 108l-4 6M44 110v5M58 108l4 6" stroke="#ff9f1c" stroke-width="3" stroke-linecap="round"/>';
 }
 
+function rageBird(){ // 게임오버: 얼굴이 벌게진 화난 인지
+  return inji('mad').replace('<circle cx="62" cy="38" r="17" fill="#e9e4f5"','<circle cx="62" cy="38" r="17" fill="#ff6b6b"')+
+    '<path d="M50 24l14 8" stroke="#1d1a14" stroke-width="5" stroke-linecap="round"/>'+
+    '<g stroke="#e63946" stroke-width="3.5" fill="none" stroke-linecap="round"><path d="M92 10q1 6-5 7M96 21q-6-1-7-6M101 9q-5 1-5 6"/></g>'+
+    '<g fill="#fff" stroke="#1d1a14" stroke-width="2"><path d="M40 26q-8 1-9-5-7 0-6-6 1-5 7-4 3-5 7-1 5 1 3 6 3 6-2 10z"/></g>';
+}
 let G=null,running=false,raf=0,last=0;
 function newGame(){
   G={t:0,score:0,hearts:3,combo:0,served:0,missed:0,wrong:0,reqs:[],nextReq:1.2,uid:0,
@@ -226,15 +249,16 @@ function tapClub(i){
   if(!G.reqs.some(r=>r.ci===i)){wrong(i);return}
   startJob(k);
 }
-function wrong(i){ // 아무도 시키지 않은 일: 감점 + 콤보 끊김
+function wrong(i){ // 아무도 시키지 않은 일: 감점 + 라이프 1개 + 콤보 끊김
   const k=G.clubs[i],el=$('cl'+i);
-  if(G.t<k.safe)return; // 방금 전달했거나 주문이 막 사라진 순간의 연타는 봐줌
+  if(G.hearts<=0||G.t<k.safe)return; // 방금 전달했거나 주문이 막 사라진 순간의 연타는 봐줌
   k.safe=G.t+.5;
   const lost=Math.min(WRONG,G.score);
-  G.score-=lost;G.combo=0;G.wrong++;hud();
+  G.score-=lost;G.hearts--;G.combo=0;G.wrong++;hud();
   el.className='club bad';setTimeout(()=>{el.className='club'},300);
-  toast('지금은 '+k.c.item+' 안 시켰어요!'+(lost?' -'+lost+'점':''),true);
+  toast('지금은 '+k.c.item+' 안 시켰어요!'+(lost?' -'+lost+'점':'')+' ♥-1',true);
   say(['그거 말고~','내가 언제 그거 시켰어?','주문을 잘 들어야지!'][Math.floor(Math.random()*3)],'mad');
+  try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}
 }
 function startJob(k){
   k.working=true;k.prog=0;k.dur=k.c.time*(1+k.fat/100);k.fat=Math.min(100,k.fat+24);
@@ -299,10 +323,17 @@ function finish(){
   running=false;render();
   let best=0;try{best=+localStorage.getItem('club-best')||0}catch(e){}
   if(G.score>best){best=G.score;try{localStorage.setItem('club-best',best)}catch(e){}}
-  say('이 동아리… 해체야!','mad');
-  const msg='인지의 심부름을 '+G.served+'번 해냈어요.'+(G.wrong?' 헛수고는 '+G.wrong+'번.':'')+' (최고 '+best+'점)';
-  if(G.score>0)PW.gameOver({game:'club',score:G.score,detail:G.served+'건 처리',title:'동아리 해체…',message:msg,onRestart:start});
-  else $('start').hidden=false;
+  say('남양주로 따라와..','mad');
+  const msg='인지의 심부름을 '+G.served+'번 해냈어요.'+(G.wrong?' 헛수고는 '+G.wrong+'번.':'')+' (최고 '+best+'점)',score=G.score,detail=G.served+'건 처리';
+  $('endInfo').textContent=score+'점 · '+msg;
+  $('endGo').textContent=score>0?'기록 남기기':'다시 하기';
+  $('endGo').onclick=()=>{
+    $('end').hidden=true;
+    if(score>0)PW.gameOver({game:'club',score,detail,title:'동아리 해체…',message:msg,onRestart:start});else start();
+  };
+  // 정신없이 누르던 손가락이 바로 넘겨 버리지 않게 잠깐 막음
+  $('endGo').disabled=true;setTimeout(()=>{$('endGo').disabled=false},700);
+  $('end').hidden=false;
 }
 function start(){
   newGame();buildClubs();buildReqs();hud();say('동아리원들 다 모였지? 오늘도 잘 부탁해~');
@@ -310,6 +341,7 @@ function start(){
 }
 $('clubs').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)tapClub(+b.getAttribute('data-i'))});
 $('go').addEventListener('click',start);
+$('endBird').innerHTML=rageBird();
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const n='123456'.indexOf(e.key);if(n>=0&&running)tapClub(n)});
 newGame();buildClubs();buildReqs();hud();$('inji').innerHTML=inji();render();
 raf=requestAnimationFrame(loop);
