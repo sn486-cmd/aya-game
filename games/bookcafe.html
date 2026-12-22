@@ -92,7 +92,7 @@ main{max-width:980px;margin:0 auto;padding:8px 16px 40px}
     <div class="panel">
       <div class="cups" id="introCups"></div>
       <h2>어서 오세요, 랜덤 북카페입니다</h2>
-      <p>손님 10명이 차례로 찾아와요. 한 문제당 10초!<br>틀려도 괜찮아요. 하다 보면 우리 북카페의 법칙이 보여요.</p>
+      <p>손님 10명이 차례로 찾아와요. 한 문제당 10초!<br>틀리거나 시간이 지나면 <b>-50점</b>. 하다 보면 우리 북카페의 법칙이 보여요.</p>
       <ul>
         <li><b>뭐가 나올까?</b> 주문을 보고 실제로 나올 음료 고르기</li>
         <li><b>원래 뭘 시켰지?</b> 받은 음료를 보고 원래 주문 추리하기</li>
@@ -121,7 +121,7 @@ const DR={
  '아이스 녹차라떼':{t:'ice',c:'#8fbf5e'},
  '딸기라떼':{t:'ice',c:'#ef8fa8'}
 };
-const ROUNDS=10, LIMIT=10000;
+const ROUNDS=10, LIMIT=10000, WRONG=50; // WRONG: 틀리거나 시간 초과면 깎이는 점수
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
@@ -247,9 +247,9 @@ function answer(idx){
     const d=q.options[i];
     b.classList.add(d===q.ans?'ok':i===idx?'no':'dim');
   });
-  let gain=0;
+  let gain=0,lost=0;
   if(ok){game.combo++;game.correct++;gain=Math.round((100+Math.ceil(game.left/1000)*10+(game.combo>1?(game.combo-1)*20:0))*(q.kind==='double'?1.5:1));game.score+=gain}
-  else game.combo=0;
+  else{game.combo=0;lost=Math.min(WRONG,game.score);game.score-=lost} // 0점 밑으로는 안 내려감
   chips();
   const mixed=q.kind==='serve'?q.ans!==q.show:true;
   $('#who').innerHTML=person(game.p,ok?'happy':'puzzled');
@@ -259,7 +259,7 @@ function answer(idx){
   else why=`${esc(q.show)} → ${esc(serve(q.show))} → ${esc(q.ans)}. 두 번 꼬였어요!`;
   const head=idx<0?'시간 초과!':ok?(game.combo>2?`${game.combo}연속 정답!`:'정답!'):'땡!';
   const last=game.i>=ROUNDS;
-  $('#fb').innerHTML=`<p><b>${head}</b>${why}${ok?` <span style="opacity:.7">+${gain}점</span>`:''}</p><button class="big" id="nextBtn">${last?'결과 보기':'다음 손님'}</button>`;
+  $('#fb').innerHTML=`<p><b>${head}</b>${why}${ok?` <span style="opacity:.7">+${gain}점</span>`:lost?` <b style="font-size:inherit;font-family:inherit;color:var(--acc)">-${lost}점</b>`:''}</p><button class="big" id="nextBtn">${last?'결과 보기':'다음 손님'}</button>`;
   try{$('#nextBtn').focus({preventScroll:true})}catch(e){}
 }
 function end(){

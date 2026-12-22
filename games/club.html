@@ -35,30 +35,32 @@ h1{font:400 22px/1.05 "Black Han Sans",sans-serif;margin:0 10px;flex:1 1 auto;co
 .req.low .bar i{background:var(--accent)}
 .req.empty>div{border-style:dashed;opacity:.35;background:transparent}
 #clubs{display:flex;flex-wrap:wrap;padding:4px 8px 12px;border-top:4px solid var(--ink);background:#e9f5f2}
-.club{flex:0 0 50%;padding:4px}
-.club button{width:100%;text-align:left;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:10px;box-shadow:4px 4px 0 var(--ink);cursor:pointer;font:inherit;color:inherit;-webkit-appearance:none;min-height:150px;position:relative;display:block}
+.club{flex:0 0 33.333%;padding:4px}
+.club button{width:100%;text-align:left;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:8px 7px;box-shadow:4px 4px 0 var(--ink);cursor:pointer;font:inherit;color:inherit;-webkit-appearance:none;height:100%;min-height:128px;position:relative;display:block}
 .club button:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
-.club .top{display:flex;align-items:center}
-.club svg.ic{width:40px;height:40px;flex:0 0 40px;margin-right:8px}
-.club .nm{font:400 16px/1.15 "Black Han Sans",sans-serif}
-.club .st{font-size:13px;font-weight:700;margin:6px 0 4px;min-height:19px}
+.club .top{display:flex;flex-direction:column;align-items:flex-start}
+.club svg.ic{width:36px;height:36px;margin-bottom:4px}
+.club .nm{font:400 15px/1.15 "Black Han Sans",sans-serif;min-height:35px;word-break:keep-all}
+.club .st{font-size:12px;white-space:nowrap;font-weight:700;margin:6px 0 4px;min-height:19px}
 .club .pb{height:12px;border:2px solid var(--ink);border-radius:8px;overflow:hidden;background:#eee}
 .club .pb i{display:block;height:100%;width:0;background:var(--gold)}
-.club .ft{display:flex;align-items:center;font-size:12px;margin-top:6px}
+.club .ft{display:flex;align-items:center;font-size:11px;margin-top:6px}
 .club .ft span{flex:0 0 auto;margin-right:6px}
 .club .ft .fb{flex:1;height:6px;border-radius:4px;background:#eee;overflow:hidden}
 .club .ft .fb i{display:block;height:100%;width:0;background:#9d4edd}
-.club .mem{display:flex;margin-top:6px}
-.club .mem svg{width:22px;height:22px;margin-right:2px}
-.club .stock{position:absolute;right:8px;bottom:8px;background:var(--accent);color:#fff;font-weight:900;font-size:13px;border-radius:10px;padding:0 7px;border:2px solid var(--ink)}
+.club .mem{position:absolute;right:5px;top:18px;display:flex}
+.club .mem svg{width:18px;height:18px}
+.club .stock{position:absolute;right:6px;top:6px;background:var(--accent);color:#fff;font-weight:900;font-size:13px;border-radius:10px;padding:0 7px;border:2px solid var(--ink)}
 .club .stock[hidden]{display:none}
 .club.locked button{background:#d9d9d9;cursor:default;box-shadow:none;border-style:dashed}
 .club.locked .nm,.club.locked .st{opacity:.6}
 .club.ready button{background:#fff4c2}
+.club.ready .mem{visibility:hidden}
 .club.bad button{animation:shake .3s}
 @keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
-.toast{position:absolute;left:50%;top:140px;transform:translateX(-50%);background:var(--ink);color:#fff;font-weight:900;padding:8px 14px;border-radius:12px;font-size:15px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .2s;z-index:3}
+.toast{position:absolute;left:50%;top:112px;transform:translateX(-50%);background:var(--ink);color:#fff;font-weight:900;padding:8px 14px;border-radius:12px;font-size:15px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .2s;z-index:3}
 .toast.on{opacity:1}
+.toast.minus{background:var(--accent)}
 .ov{position:absolute;left:0;top:0;right:0;bottom:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:22px;text-align:center;background:rgba(20,40,38,.84);color:#fff}
 .ov>*+*{margin-top:10px}
 .ov[hidden]{display:none}
@@ -68,6 +70,14 @@ h1{font:400 22px/1.05 "Black Han Sans",sans-serif;margin:0 10px;flex:1 1 auto;co
 .ov li{margin:4px 0}
 .ov li b{color:var(--gold)}
 .go{font:400 22px "Black Han Sans",sans-serif;background:var(--accent);color:#fff;border:3px solid #fff;border-radius:14px;padding:10px 28px;min-height:48px;cursor:pointer;-webkit-appearance:none}
+@media (max-height:620px){ /* 작은 휴대폰에서도 여섯 동아리가 한 화면에 보이게 */
+  .boss{min-height:88px;padding-top:6px}.boss svg{flex-basis:70px;width:70px;height:80px}
+  .say{font-size:15px;min-height:44px;padding:6px 12px;margin-bottom:12px}.label{margin:5px 12px 3px}
+  #reqs{min-height:84px;padding-bottom:6px}.req svg{width:32px;height:32px}.toast{top:66px}
+  .club{padding:3px}.club button{min-height:112px;padding:5px 6px}.club svg.ic{width:28px;height:28px;margin-bottom:2px}.club .mem{top:10px}
+  .club .st{margin:2px 0 3px}.club .ft{margin-top:3px}
+  .ov{padding:12px}.ov>*+*{margin-top:6px}.ov li{margin:2px 0}.ov h2{font-size:30px}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -89,13 +99,14 @@ h1{font:400 22px/1.05 "Black Han Sans",sans-serif;margin:0 10px;flex:1 1 auto;co
   <div class="toast" id="toast"></div>
   <div class="ov" id="start">
     <h2>동아리 운영 게임</h2>
-    <p>비둘기 '인지'가 동아리를 만들었어요. 목적은 단 하나, 시키고 싶은 일을 동아리원에게 시키는 것!</p>
+    <p>비둘기 '인지'가 동아리를 만들었어요. 시키고 싶은 일을 동아리원에게 시키려고요!</p>
     <ul>
-      <li><b>1.</b> 인지가 원하는 걸 말하면, 그 동아리를 눌러 일을 시켜요.</li>
-      <li><b>2.</b> 완성되면 동아리를 한 번 더 눌러 인지에게 갖다 드려요.</li>
-      <li><b>3.</b> 너무 늦으면 인지의 신뢰(♥)가 깎여요. 3번 늦으면 끝!</li>
-      <li><b>4.</b> 계속 일만 시키면 동아리원이 지쳐서 느려져요.</li>
-      <li><b>5.</b> 점수가 쌓이면 새 동아리가 창설돼요.</li>
+      <li><b>1.</b> 인지가 주문하면 그 동아리를 눌러 일을 시켜요.</li>
+      <li><b>2.</b> 완성되면 한 번 더 눌러 인지에게 전달해요.</li>
+      <li><b>3.</b> 안 시킨 일을 시키면 <b>-50점</b>, 콤보도 끊겨요.</li>
+      <li><b>4.</b> 늦으면 신뢰(♥)가 깎여요. 3번 늦으면 끝!</li>
+      <li><b>5.</b> 동아리마다 작업 시간이 달라요. 지치면 느려져요.</li>
+      <li><b>6.</b> 점수가 쌓이면 새 동아리가 창설돼요.</li>
     </ul>
     <button class="go" id="go">동아리 소집</button>
   </div>
@@ -105,19 +116,27 @@ h1{font:400 22px/1.05 "Black Han Sans",sans-serif;margin:0 10px;flex:1 1 auto;co
 <script>
 {
 const $=id=>document.getElementById(id);
+// time: 작업 완료까지 걸리는 초. 동아리마다 다름
 const CLUBS=[
-  {id:'ramen',name:'라면부',color:'#ff9f1c',time:3,unlock:0,item:'라면',
+  {id:'ramen',name:'라면부',color:'#ff9f1c',time:3,unlock:0,item:'라면',food:true,
    lines:['아 오늘은 라면이 먹고싶네','라면 하나만 끓여 와~','꼬들꼬들하게 라면 부탁해','출출한데… 라면 어때?']},
-  {id:'report',name:'결과보고서부',color:'#4361ee',time:4,unlock:0,item:'결과보고서',
-   lines:['결과보고서 오늘 안에 정리해 줘','보고서 양식 맞춰서 다시 써 와~','결과보고서 한 부만 뽑아 줄래?']},
-  {id:'monitor',name:'일자리 수요처 모니터링부',color:'#2a9d8f',time:3.5,unlock:600,item:'모니터링',
-   lines:['일자리 수요처 모니터링 좀 돌려 봐','수요처 몇 군데 전화 돌려 볼래?','이번 주 수요처 현황 정리해 줘']},
-  {id:'tteok',name:'엽떡배달부',color:'#e63946',time:4.5,unlock:1500,item:'엽떡',
-   lines:['엽떡 먹고 싶다… 오리지널로!','엽떡 배달 시켜 와~ 착한맛 말고','오늘 야근이니까 엽떡 가자']}
+  {id:'pay',name:'급여계산부',color:'#4361ee',time:5,unlock:0,item:'급여계산',
+   lines:['노인일자리 급여계산 좀 대신 해 줘','이번 달 급여계산 다 됐어?','어르신들 급여날이야! 급여계산 부탁해','근무일수 맞춰서 급여계산 해 줄래?']},
+  {id:'snack',name:'과자부',color:'#f77fae',time:2,unlock:300,item:'과자',food:true,
+   lines:['과자 좀 대신 사다 줘~','입이 심심하네… 과자 없어?','과자 사 와! 짭짤한 걸로','당 떨어졌어, 과자 하나만']},
+  {id:'monitor',name:'일자리 수요처 모니터링부',color:'#2a9d8f',time:4,unlock:600,item:'모니터링',
+   lines:['7616 시동걸어놔','운전좀 해줘','일자리 수요처 모니터링 좀 돌려 봐','수요처 몇 군데 전화 돌려 볼래?','이번 주 수요처 현황 정리해 줘']},
+  {id:'tteok',name:'엽떡배달부',color:'#e63946',time:6.5,unlock:1500,item:'엽떡',food:true,
+   lines:['엽떡 먹고 싶다… 오리지널로!','엽떡 배달 시켜 와~ 착한맛 말고','오늘 야근이니까 엽떡 가자']},
+  {id:'alba',name:'주말알바부',color:'#8338ec',time:8,unlock:2500,item:'주말알바',
+   lines:['나대신 주말알바좀 다녀와','주말알바 대타 좀 뛰어 줘','이번 주말알바… 네가 가 줄래?']}
 ];
+const WRONG=50; // 시키지 않은 일을 시켰을 때 감점
 const ICON={
   ramen:'<svg viewBox="0 0 48 48" class="ic"><path d="M14 6q-2 6 0 12M22 4q-2 6 0 12M30 6q-2 6 0 12" stroke="#1d1a14" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M4 22h40q-2 20-20 20T4 22z" fill="#ff9f1c" stroke="#1d1a14" stroke-width="3"/><path d="M8 25q4 4 8 0t8 0 8 0 8 0" stroke="#fff3c4" stroke-width="3" fill="none"/><path d="M34 2l-8 22M40 4l-10 20" stroke="#8a5330" stroke-width="3" stroke-linecap="round"/></svg>',
-  report:'<svg viewBox="0 0 48 48" class="ic"><path d="M10 4h20l8 8v32H10z" fill="#fff" stroke="#1d1a14" stroke-width="3"/><path d="M30 4v8h8" fill="none" stroke="#1d1a14" stroke-width="3"/><path d="M15 20h18M15 26h18M15 32h12" stroke="#4361ee" stroke-width="3" stroke-linecap="round"/><circle cx="34" cy="38" r="6" fill="#e63946" stroke="#1d1a14" stroke-width="2"/></svg>',
+  pay:'<svg viewBox="0 0 48 48" class="ic"><rect x="8" y="4" width="28" height="40" rx="4" fill="#dfe6ff" stroke="#1d1a14" stroke-width="3"/><rect x="13" y="9" width="18" height="8" fill="#d8f3dc" stroke="#1d1a14" stroke-width="2"/><g fill="#4361ee"><path d="M13 22h5v5h-5zM20 22h5v5h-5zM27 22h5v5h-5zM13 30h5v5h-5zM20 30h5v5h-5z"/></g><circle cx="35" cy="36" r="9" fill="#ffd23f" stroke="#1d1a14" stroke-width="3"/><path d="M30.500 33l2.200 7 2.300-6 2.300 6 2.200-7M30 36.500h10" fill="none" stroke="#1d1a14" stroke-width="1.600"/></svg>',
+  snack:'<svg viewBox="0 0 48 48" class="ic"><path d="M10 6l4 3 4-3 4 3 4-3 4 3 4-3 4 3-2 17 2 18-4-3-4 3-4-3-4 3-4-3-4 3-4-3 2-18z" fill="#f77fae" stroke="#1d1a14" stroke-width="3" stroke-linejoin="round"/><circle cx="24" cy="26" r="9" fill="#ffd23f" stroke="#1d1a14" stroke-width="2.500"/><path d="M20 24h.1M26 22h.1M25 29h.1M20 30h.1" stroke="#8a5330" stroke-width="3.500" stroke-linecap="round"/></svg>',
+  alba:'<svg viewBox="0 0 48 48" class="ic"><path d="M12 20q0-14 12-14t12 14z" fill="#8338ec" stroke="#1d1a14" stroke-width="3"/><path d="M8 20h34" stroke="#1d1a14" stroke-width="4" stroke-linecap="round"/><path d="M12 26h24v18H12z" fill="#fff" stroke="#1d1a14" stroke-width="3"/><path d="M18 26v8h12v-8" fill="#c8b6ff" stroke="#1d1a14" stroke-width="2.500"/><path d="M17 39h14" stroke="#8338ec" stroke-width="3" stroke-linecap="round"/></svg>',
   monitor:'<svg viewBox="0 0 48 48" class="ic"><rect x="4" y="6" width="34" height="26" rx="3" fill="#fff" stroke="#1d1a14" stroke-width="3"/><path d="M9 26l7-8 6 5 8-10" stroke="#2a9d8f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="34" cy="34" r="8" fill="#e9f5f2" stroke="#1d1a14" stroke-width="3"/><path d="M40 40l6 6" stroke="#1d1a14" stroke-width="4" stroke-linecap="round"/></svg>',
   tteok:'<svg viewBox="0 0 48 48" class="ic"><path d="M6 16h36l-4 28H10z" fill="#e63946" stroke="#1d1a14" stroke-width="3"/><path d="M4 12h40v6H4z" fill="#fff" stroke="#1d1a14" stroke-width="3"/><rect x="13" y="22" width="12" height="5" rx="2.5" fill="#fff3c4" stroke="#1d1a14" stroke-width="1.5" transform="rotate(-12 19 24)"/><rect x="24" y="28" width="12" height="5" rx="2.5" fill="#fff3c4" stroke="#1d1a14" stroke-width="1.5" transform="rotate(10 30 30)"/><rect x="15" y="33" width="11" height="5" rx="2.5" fill="#fff3c4" stroke="#1d1a14" stroke-width="1.5"/></svg>'
 };
@@ -140,8 +159,8 @@ function inji(mood){
 
 let G=null,running=false,raf=0,last=0;
 function newGame(){
-  G={t:0,score:0,hearts:3,combo:0,served:0,missed:0,reqs:[],nextReq:1.2,uid:0,
-     clubs:CLUBS.map(c=>({c,open:c.unlock===0,working:false,prog:0,dur:0,stock:0,fat:0}))};
+  G={t:0,score:0,hearts:3,combo:0,served:0,missed:0,wrong:0,reqs:[],nextReq:1.2,uid:0,
+     clubs:CLUBS.map(c=>({c,open:c.unlock===0,working:false,prog:0,dur:0,stock:0,fat:0,safe:0}))};
 }
 
 // ---- 화면 만들기 ----
@@ -169,7 +188,7 @@ function say(text,mood){
   $('inji').innerHTML=inji(mood);sayT=mood?1.8:0;
 }
 let toastTm=0;
-function toast(t){const el=$('toast');el.textContent=t;el.className='toast on';clearTimeout(toastTm);toastTm=setTimeout(()=>{el.className='toast'},1300)}
+function toast(t,minus){const el=$('toast');el.textContent=t;el.className='toast on'+(minus?' minus':'');clearTimeout(toastTm);toastTm=setTimeout(()=>{el.className='toast'},1300)}
 function hud(){
   $('hud').innerHTML=G.score+'점 <span class="h">'+'♥'.repeat(Math.max(0,G.hearts))+'♡'.repeat(Math.max(0,3-G.hearts))+'</span>';
 }
@@ -180,7 +199,7 @@ function spawnReq(){
   const open=G.clubs.map((k,i)=>k.open?i:-1).filter(i=>i>=0);
   if(G.reqs.length>=4)return;
   const ci=open[Math.floor(Math.random()*open.length)];
-  const c=CLUBS[ci],p=patience();
+  const c=CLUBS[ci],p=patience()+(c.time-3)*1.2; // 오래 걸리는 일은 더 기다려 줌
   G.reqs.push({id:++G.uid,ci,left:p,max:p});
   say(c.lines[Math.floor(Math.random()*c.lines.length)]);
   buildReqs();
@@ -192,21 +211,30 @@ function tapClub(i){
   if(k.stock>0){
     const ri=G.reqs.findIndex(r=>r.ci===i);
     if(ri>=0){
-      const r=G.reqs[ri];G.reqs.splice(ri,1);k.stock--;
+      const r=G.reqs[ri];G.reqs.splice(ri,1);k.stock--;k.safe=G.t+.5;
       G.combo++;G.served++;
       const gain=100+Math.ceil(r.left/r.max*50)+Math.min(10,G.combo-1)*10;
       G.score+=gain;
-      say(['오~ 역시 우리 동아리!','이거지~ 고마워','빠르네? 다음 것도 부탁해','음~ 이 맛이야'][Math.floor(Math.random()*4)],'happy');
-      toast(c.item+' 전달! +'+gain+(G.combo>1?' ('+G.combo+'콤보)':''));
+      say(['오~ 역시 우리 동아리!','이거지~ 고마워','빠르네? 다음 것도 부탁해',c.food?'음~ 이 맛이야':'덕분에 살았다~'][Math.floor(Math.random()*4)],'happy');
+      toast(c.item+(c.food?' 전달! +':' 완료! +')+gain+(G.combo>1?' ('+G.combo+'콤보)':''));
       buildReqs();checkUnlock();hud();
       return;
     }
-    if(!k.working&&k.stock<2){startJob(k);return}
-    el.className='club bad';setTimeout(()=>{el.className='club'},300);
-    toast('지금은 '+c.item+' 찾는 사람이 없어요');return;
+    wrong(i);return;
   }
   if(k.working){toast(c.name+'는 이미 일하는 중!');return}
+  if(!G.reqs.some(r=>r.ci===i)){wrong(i);return}
   startJob(k);
+}
+function wrong(i){ // 아무도 시키지 않은 일: 감점 + 콤보 끊김
+  const k=G.clubs[i],el=$('cl'+i);
+  if(G.t<k.safe)return; // 방금 전달했거나 주문이 막 사라진 순간의 연타는 봐줌
+  k.safe=G.t+.5;
+  const lost=Math.min(WRONG,G.score);
+  G.score-=lost;G.combo=0;G.wrong++;hud();
+  el.className='club bad';setTimeout(()=>{el.className='club'},300);
+  toast('지금은 '+k.c.item+' 안 시켰어요!'+(lost?' -'+lost+'점':''),true);
+  say(['그거 말고~','내가 언제 그거 시켰어?','주문을 잘 들어야지!'][Math.floor(Math.random()*3)],'mad');
 }
 function startJob(k){
   k.working=true;k.prog=0;k.dur=k.c.time*(1+k.fat/100);k.fat=Math.min(100,k.fat+24);
@@ -226,8 +254,8 @@ function update(dt){
   for(let j=G.reqs.length-1;j>=0;j--){
     const r=G.reqs[j];r.left-=dt;
     if(r.left<=0){
-      G.reqs.splice(j,1);G.hearts--;G.combo=0;G.missed++;changed=true;
-      say(CLUBS[r.ci].item+' 아직이야? 됐어, 안 먹어!','mad');
+      G.reqs.splice(j,1);G.hearts--;G.combo=0;G.missed++;changed=true;G.clubs[r.ci].safe=G.t+.8;
+      say(CLUBS[r.ci].item+' 아직이야? 됐어, '+(CLUBS[r.ci].food?'안 먹어!':'내가 하고 만다!'),'mad');
       try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}
     }
   }
@@ -251,12 +279,12 @@ function render(){
     const st=el.querySelector('.st'),pb=el.querySelector('.pb i'),fb=el.querySelector('.fb i'),sk=el.querySelector('.stock');
     let cls='club';
     if(!k.open){cls+=' locked';st.textContent=k.c.unlock+'점에 창설';pb.style.width='0'}
-    else if(k.working){st.textContent='작업 중… '+Math.ceil(k.dur-k.prog)+'초';pb.style.width=(k.prog/k.dur*100)+'%'}
-    else if(k.stock>0){cls+=' ready';st.textContent='완성! 눌러서 전달';pb.style.width='100%'}
-    else{st.textContent='대기 중 · 눌러서 일 시키기';pb.style.width='0'}
+    else if(k.working){st.textContent='작업 중 '+Math.ceil(k.dur-k.prog)+'초';pb.style.width=(k.prog/k.dur*100)+'%'}
+    else if(k.stock>0){cls+=' ready';st.textContent='완성! 눌러요';pb.style.width='100%'}
+    else{st.textContent='작업 시간 '+k.c.time+'초';pb.style.width='0'}
     if(el.className.indexOf('bad')<0)el.className=cls;
     fb.style.width=k.fat+'%';
-    sk.hidden=!(k.stock>0);sk.textContent='완성 '+k.stock;
+    sk.hidden=!(k.stock>0);sk.textContent='완성';
     const tired=k.fat>60,mk=k.open?(tired?'t':'n'):'x';
     const mem=el.querySelector('.mem');
     if(mem.getAttribute('data-k')!==mk){mem.setAttribute('data-k',mk);mem.innerHTML=k.open?member(k.c.color,tired)+member(k.c.color,tired)+member(k.c.color,tired):''}
@@ -272,7 +300,7 @@ function finish(){
   let best=0;try{best=+localStorage.getItem('club-best')||0}catch(e){}
   if(G.score>best){best=G.score;try{localStorage.setItem('club-best',best)}catch(e){}}
   say('이 동아리… 해체야!','mad');
-  const msg='인지의 심부름을 '+G.served+'번 해냈어요. (최고 '+best+'점)';
+  const msg='인지의 심부름을 '+G.served+'번 해냈어요.'+(G.wrong?' 헛수고는 '+G.wrong+'번.':'')+' (최고 '+best+'점)';
   if(G.score>0)PW.gameOver({game:'club',score:G.score,detail:G.served+'건 처리',title:'동아리 해체…',message:msg,onRestart:start});
   else $('start').hidden=false;
 }
@@ -282,7 +310,7 @@ function start(){
 }
 $('clubs').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)tapClub(+b.getAttribute('data-i'))});
 $('go').addEventListener('click',start);
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const n='1234'.indexOf(e.key);if(n>=0&&running)tapClub(n)});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const n='123456'.indexOf(e.key);if(n>=0&&running)tapClub(n)});
 newGame();buildClubs();buildReqs();hud();$('inji').innerHTML=inji();render();
 raf=requestAnimationFrame(loop);
 }

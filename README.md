@@ -5,9 +5,9 @@
 | 게임 | 파일 | 점수 |
 |---|---|---|
 | 일둘기의 모험 | `games/pigeon.html` | 버틴 시간(초) |
-| 랜덤 북카페 | `games/bookcafe.html` | 10문제 점수 |
+| 랜덤 북카페 | `games/bookcafe.html` | 10문제 점수(틀리면 -50점) |
 | 인지의 제왕 | `games/ring.html` | 통과한 서류 더미 + 반지(연속으로 먹으면 콤보로 +3~+15) |
-| 동아리 운영 게임 | `games/club.html` | 심부름 점수 |
+| 동아리 운영 게임 | `games/club.html` | 심부름 점수(안 시킨 일을 시키면 -50점) |
 | 상둘기의 주차전쟁 | `games/parking.html` | 해결한 민원 + 남은 시간 |
 
 - `index.html`: 첫 화면 (게임 선택, 게임별 TOP 10)
