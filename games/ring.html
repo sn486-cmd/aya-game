@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>인지의 제왕 · 비둘기 월드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#3d2c8d;--ink:#1d1a14;--gold:#ffc93c;--accent:#e63946}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:#fff;font:16px/1.5 "Noto Sans KR",-apple-system,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
+header{max-width:520px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;padding:8px 12px 6px;padding-top:calc(8px + env(safe-area-inset-top))}
+header a{color:#fff;font-weight:900;font-size:14px;text-decoration:none;border:2px solid #fff;border-radius:10px;padding:4px 8px;white-space:nowrap}
+h1{font:400 22px/1.05 "Black Han Sans",sans-serif;margin:0 10px;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--gold)}
+#hud{font-weight:900;font-size:15px;white-space:nowrap}
+#box{position:relative;margin:0 auto;border:4px solid var(--ink);border-radius:18px;overflow:hidden;box-shadow:6px 6px 0 var(--ink);width:300px;height:475px;background:#ffb385}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.ov{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:22px;text-align:center;background:rgba(29,20,60,.72)}
+.ov>*+*{margin-top:12px}
+.ov[hidden]{display:none}
+.ov h2{font:400 40px/1.05 "Black Han Sans",sans-serif;margin:0;color:var(--gold)}
+.ov p{margin:0;font-size:15px;max-width:26em}
+button{font:400 22px "Black Han Sans",sans-serif;background:var(--accent);color:#fff;border:3px solid #fff;border-radius:14px;padding:10px 28px;min-height:48px;cursor:pointer;-webkit-appearance:none}
+.ctl{font-size:14px;background:rgba(255,255,255,.14);padding:6px 12px;border-radius:10px}
+</style>
+</head>
+<body>
+<header>
+  <a href="../index.html">← 목록</a>
+  <h1>인지의 제왕</h1>
+  <div id="hud">0점 · 반지 0</div>
+</header>
+<div id="box">
+  <canvas id="cv" width="480" height="760"></canvas>
+  <div class="ov" id="start">
+    <h2>인지의 제왕</h2>
+    <p>비둘기 '인지'가 잃어버린 반지를 찾아 날아갑니다. 서류 더미 사이를 통과하고, 반짝이는 반지를 주워 보세요. 진짜 반지는 어디 있을까요?</p>
+    <div class="ctl" id="ctl"></div>
+    <button id="go">날아오르기</button>
+  </div>
+</div>
+<script src="../common.js"></script>
+<script>
+{
+const W=480,H=760,GROUND=H-64;
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const touch=('ontouchstart' in window)||(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
+$('ctl').textContent=touch?'화면을 톡 터치하면 날개짓해요':'스페이스바, 위 방향키 또는 클릭으로 날개짓해요';
+const dpr=Math.min(2,window.devicePixelRatio||1);
+cv.width=W*dpr;cv.height=H*dpr;ctx.scale(dpr,dpr);
+
+const FAKE=['이 반지가 아니야…','비슷한데… 아니야','앗, 이건 커플링!','반짝이지만 가짜','이건 Aya 과장님 거 같은데','조금만 더 가면 있을 거야','반지 케이스만 있네','이건 문구점 반지야'];
+let S,state='ready',over=false,best=0;
+try{best=+localStorage.getItem('ring-best')||0}catch(e){}
+function reset(){
+  S={t:0,y:H*0.42,vy:0,x:140,score:0,rings:0,pipes:[],next:0.6,toast:'',toastT:0,flap:0,dead:false,deadT:0,scroll:0};
+}
+reset();
+
+function flap(){
+  if(state==='ready')return;
+  if(state!=='play')return;
+  S.vy=-470;S.flap=0.18;
+}
+function onPress(e){
+  if(e&&e.target&&e.target.closest&&e.target.closest('button,a,input,.pw-ov'))return;
+  if(state==='play'){if(e&&e.cancelable)e.preventDefault();flap();}
+}
+cv.addEventListener('pointerdown',onPress);
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.key===' '||e.key==='ArrowUp'||e.key==='w'||e.key==='W'){
+    e.preventDefault();
+    if(state==='play')flap();else if(state==='ready'&&!over)start();
+  }
+});
+
+function spawnPipe(){
+  const gap=Math.max(165,215-S.score*1.4);
+  const top=120+Math.random()*(GROUND-120-gap-60);
+  const p={x:W+40,w:78,top,gap,passed:false,ring:null,seed:Math.floor(Math.random()*1000)};
+  if(Math.random()<0.4)p.ring={x:p.x+p.w/2,y:top+gap/2,got:false,spin:Math.random()*6};
+  S.pipes.push(p);
+}
+function speed(){return Math.min(290,175+S.score*2.2)}
+
+function update(dt){
+  S.t+=dt;S.flap=Math.max(0,S.flap-dt);S.toastT=Math.max(0,S.toastT-dt);
+  if(S.dead){
+    S.vy=Math.min(800,S.vy+1800*dt);S.y=Math.min(GROUND-14,S.y+S.vy*dt);S.deadT+=dt;
+    if(S.deadT>0.9&&!over)finish();
+    return;
+  }
+  const sp=speed();S.scroll+=sp*dt;
+  S.vy=Math.min(680,S.vy+1550*dt);S.y+=S.vy*dt;
+  if(S.y<16){S.y=16;S.vy=0}
+  S.next-=dt;
+  if(S.next<=0){spawnPipe();S.next=250/sp}
+  for(const p of S.pipes){
+    p.x-=sp*dt;
+    if(p.ring){p.ring.x=p.x+p.w/2;p.ring.spin+=dt*4}
+    if(!p.passed&&p.x+p.w<S.x-12){p.passed=true;S.score+=1}
+    if(p.ring&&!p.ring.got&&Math.hypot(p.ring.x-S.x,p.ring.y-S.y)<34){
+      p.ring.got=true;S.rings++;S.score+=3;
+      S.toast=S.rings%10===0?'진짜 반지인가…? 아니, 또 가짜!':FAKE[Math.floor(Math.random()*FAKE.length)];S.toastT=1.6;
+    }
+    // 충돌 (판정은 조금 관대하게)
+    const r=13;
+    if(S.x+r>p.x+4&&S.x-r<p.x+p.w-4){
+      if(S.y-r<p.top||S.y+r>p.top+p.gap)die();
+    }
+  }
+  S.pipes=S.pipes.filter(p=>p.x>-120);
+  if(S.y+14>=GROUND){S.y=GROUND-14;die()}
+  $('hud').textContent=S.score+'점 · 반지 '+S.rings;
+}
+function die(){if(S.dead)return;S.dead=true;S.vy=-200;try{navigator.vibrate&&navigator.vibrate(100)}catch(e){}}
+function finish(){
+  over=true;state='over';
+  if(S.score>best){best=S.score;try{localStorage.setItem('ring-best',best)}catch(e){}}
+  const msg=S.rings?`반지를 ${S.rings}개 주웠지만 전부 가짜였어요. 진짜 반지는 아직 어딘가에…`:'반지를 하나도 못 찾았어요. 인지는 오늘도 반지를 찾아 헤맵니다.';
+  if(S.score>0)PW.gameOver({game:'ring',score:S.score,detail:`반지 ${S.rings}개`,title:'인지 추락!',message:msg+` (최고 ${best}점)`,onRestart:start});
+  else{$('start').hidden=false;state='ready';over=false}
+}
+
+// ---- draw ----
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+const BIND=['#e63946','#457b9d','#2a9d8f','#f4a261','#8338ec','#ffb703'];
+function drawBg(){
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#5a3fb8');g.addColorStop(.55,'#ff8fab');g.addColorStop(1,'#ffc48c');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  // 해
+  ctx.fillStyle='rgba(255,236,170,.9)';ctx.beginPath();ctx.arc(360,250,46,0,7);ctx.fill();
+  // 먼 빌딩 (시차 스크롤)
+  const off=(S.scroll*0.25)%120;
+  ctx.fillStyle='rgba(61,44,141,.45)';
+  for(let i=-1;i<6;i++){const x=i*120-off,h=150+((i*53+7)%5)*40;ctx.fillRect(x,GROUND-h,90,h)}
+  const off2=(S.scroll*0.5)%90;
+  ctx.fillStyle='rgba(61,44,141,.7)';
+  for(let i=-1;i<8;i++){const x=i*90-off2,h=80+((i*37+3)%4)*30;ctx.fillRect(x,GROUND-h,70,h)}
+  // 땅
+  ctx.fillStyle='#3d2c8d';ctx.fillRect(0,GROUND,W,H-GROUND);
+  ctx.fillStyle='#ffc93c';const o3=S.scroll%40;for(let x=-o3;x<W;x+=40)ctx.fillRect(x,GROUND+8,20,6);
+}
+function stack(x,y,w,h,flip,seed){
+  // 서류 바인더 더미
+  ctx.save();
+  ctx.fillStyle='#fdf6e3';ctx.strokeStyle='#1d1a14';ctx.lineWidth=3;
+  rr(x,y,w,h,6);ctx.fill();ctx.stroke();
+  const n=Math.ceil(h/26);
+  for(let i=0;i<n;i++){
+    const yy=flip?y+h-(i+1)*26:y+i*26;if(yy<y-26||yy>y+h)continue;
+    ctx.fillStyle=BIND[(seed+i)%BIND.length];
+    const inset=((seed+i)%3)*4;
+    ctx.fillRect(x+4+inset,Math.max(y+3,yy+3),w-8-inset*2,Math.min(20,y+h-yy-6));
+  }
+  // 끝 캡
+  ctx.fillStyle='#1d1a14';
+  if(flip)ctx.fillRect(x-6,y+h-14,w+12,14);else ctx.fillRect(x-6,y,w+12,14);
+  ctx.restore();
+}
+function drawPipes(){
+  for(const p of S.pipes){
+    stack(p.x,-10,p.w,p.top+10,true,p.seed);
+    stack(p.x,p.top+p.gap,p.w,GROUND-(p.top+p.gap),false,p.seed+3);
+    if(p.ring&&!p.ring.got){
+      const r=p.ring;ctx.save();ctx.translate(r.x,r.y);
+      const sx=Math.abs(Math.cos(r.spin))*0.7+0.3;
+      ctx.scale(sx,1);
+      ctx.strokeStyle='#ffc93c';ctx.lineWidth=6;ctx.beginPath();ctx.arc(0,0,13,0,7);ctx.stroke();
+      ctx.strokeStyle='#fff3c4';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,13,3.6,4.6);ctx.stroke();
+      ctx.fillStyle='#8ee3ff';ctx.beginPath();ctx.moveTo(0,-24);ctx.lineTo(7,-17);ctx.lineTo(0,-11);ctx.lineTo(-7,-17);ctx.closePath();ctx.fill();
+      ctx.restore();
+      // 반짝
+      const tw=(Math.sin(S.t*8+r.spin)+1)/2;
+      ctx.fillStyle=`rgba(255,255,255,${0.4+tw*0.6})`;ctx.fillRect(r.x+16,r.y-20,3,10);ctx.fillRect(r.x+12.5,r.y-16.5,10,3);
+    }
+  }
+}
+function drawInji(){
+  ctx.save();ctx.translate(S.x,S.y);
+  const ang=Math.max(-0.5,Math.min(1.1,S.vy/600));ctx.rotate(ang);
+  // 꼬리
+  ctx.fillStyle='#9a8cc2';ctx.beginPath();ctx.moveTo(-18,2);ctx.lineTo(-32,-4);ctx.lineTo(-32,10);ctx.closePath();ctx.fill();
+  // 몸
+  ctx.fillStyle='#e9e4f5';ctx.strokeStyle='#1d1a14';ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.ellipse(0,2,20,15,0,0,7);ctx.fill();ctx.stroke();
+  // 날개
+  const up=S.flap>0||S.dead?-1:1;
+  ctx.fillStyle='#b7a9e0';ctx.beginPath();ctx.ellipse(-4,2+up*-2,12,7*1,up*-0.5,0,7);ctx.fill();ctx.stroke();
+  // 목 무지개빛
+  ctx.fillStyle='#4f9d8a';ctx.beginPath();ctx.ellipse(10,-6,8,7,0,0,7);ctx.fill();
+  // 머리
+  ctx.fillStyle='#e9e4f5';ctx.beginPath();ctx.arc(14,-12,9,0,7);ctx.fill();ctx.stroke();
+  // 눈
+  ctx.fillStyle=S.dead?'#1d1a14':'#fff';ctx.beginPath();ctx.arc(17,-14,3.2,0,7);ctx.fill();
+  if(!S.dead){ctx.fillStyle='#1d1a14';ctx.beginPath();ctx.arc(18,-14,1.6,0,7);ctx.fill()}
+  else{ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(15,-16);ctx.lineTo(19,-12);ctx.moveTo(19,-16);ctx.lineTo(15,-12);ctx.stroke()}
+  // 부리
+  ctx.fillStyle='#ffb703';ctx.beginPath();ctx.moveTo(22,-12);ctx.lineTo(30,-10);ctx.lineTo(22,-8);ctx.closePath();ctx.fill();
+  // 왕관
+  ctx.fillStyle='#ffc93c';ctx.strokeStyle='#1d1a14';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(7,-20);ctx.lineTo(9,-29);ctx.lineTo(13,-23);ctx.lineTo(16,-31);ctx.lineTo(19,-23);ctx.lineTo(22,-28);ctx.lineTo(22,-19);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.restore();
+}
+function drawText(){
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  if(state==='play'||S.dead){
+    ctx.font='400 64px "Black Han Sans",sans-serif';ctx.lineWidth=8;ctx.strokeStyle='#1d1a14';
+    ctx.strokeText(String(S.score),W/2,90);ctx.fillStyle='#fff';ctx.fillText(String(S.score),W/2,90);
+  }
+  if(S.toastT>0){
+    ctx.globalAlpha=Math.min(1,S.toastT*2);
+    ctx.font='900 18px "Noto Sans KR",sans-serif';
+    const tw=ctx.measureText(S.toast).width+28;
+    ctx.fillStyle='#fffaf0';ctx.strokeStyle='#1d1a14';ctx.lineWidth=3;rr(W/2-tw/2,140,tw,36,18);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#1d1a14';ctx.fillText(S.toast,W/2,159);
+    ctx.globalAlpha=1;
+  }
+}
+function draw(){drawBg();drawPipes();drawInji();drawText()}
+
+let last=0;
+function loop(ts){
+  const dt=Math.min(0.033,(ts-last)/1000||0);last=ts;
+  if(state==='play')update(dt);
+  else if(state==='ready'){S.t+=dt;S.y=H*0.42+Math.sin(S.t*3)*8;S.scroll+=60*dt}
+  draw();requestAnimationFrame(loop);
+}
+function start(){reset();state='play';over=false;$('start').hidden=true;flap()}
+$('go').addEventListener('click',start);
+
+function fit(){
+  const hd=document.querySelector('header').offsetHeight;
+  const aw=Math.min(window.innerWidth-24,520),ah=window.innerHeight-hd-18;
+  let w=aw,h=w*H/W;if(h>ah){h=ah;w=h*W/H}
+  const b=$('box');b.style.width=Math.floor(w)+'px';b.style.height=Math.floor(h)+'px';
+}
+fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>일둘기의 모험 · 비둘기 월드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffd23f;--ink:#1d1a14;--accent:#e63946}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",-apple-system,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
+header{max-width:520px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px 6px;padding-top:calc(8px + env(safe-area-inset-top))}
+header a{color:var(--ink);font-weight:900;font-size:14px;text-decoration:none;border:2px solid var(--ink);border-radius:10px;padding:4px 8px;white-space:nowrap}
+h1{font:400 22px/1.05 "Black Han Sans",sans-serif;margin:0;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud{display:flex;gap:10px;font-weight:900;font-size:15px;white-space:nowrap}
+#lives{color:var(--accent);letter-spacing:1px}
+#box{position:relative;margin:0 auto;border:4px solid var(--ink);border-radius:18px;overflow:hidden;background:#8fd3f4;box-shadow:6px 6px 0 var(--ink);width:300px;height:475px}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.ov{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;background:rgba(29,26,20,.72);color:#fff}
+.ov>*+*{margin-top:12px}
+.ov[hidden]{display:none}
+.ov h2{font:400 36px/1.05 "Black Han Sans",sans-serif;margin:0;color:#ffd23f}
+.ov p{margin:0;font-size:15px;max-width:30em}
+.ov ol{margin:0;padding:0;list-style:none;font-size:15px;text-align:left}
+.ov li{margin:3px 0}
+.ov li b{color:#ffd23f}
+button{font:400 22px "Black Han Sans",sans-serif;background:var(--accent);color:#fff;border:3px solid #fff;border-radius:14px;padding:10px 28px;min-height:48px;cursor:pointer;-webkit-appearance:none}
+.ctl{font-size:14px;opacity:.9;background:rgba(255,255,255,.12);padding:6px 12px;border-radius:10px}
+</style>
+</head>
+<body>
+<header>
+  <a href="../index.html">← 목록</a>
+  <h1>일둘기의 모험</h1>
+  <div id="hud"><span id="time">0.0초</span><span id="lives">♥♥♥</span></div>
+</header>
+<div id="box">
+  <canvas id="cv" width="480" height="760"></canvas>
+  <div class="ov" id="start">
+    <h2>도망쳐, 일환최!</h2>
+    <p>Aya 과장의 샤우팅을 피해 최대한 오래 살아남으세요. 단계를 넘길 때마다 목숨이 하나씩 늘어나요.</p>
+    <ol>
+      <li><b>1단계</b> ???</li>
+      <li><b>2단계</b> ???</li>
+      <li><b>3단계</b> ???</li>
+      <li><b>4단계</b> ???</li>
+      <li><b>5단계</b> ???</li>
+      <li><b>돌발</b> ???</li>
+    </ol>
+    <div class="ctl" id="ctl"></div>
+    <button id="go">시작하기</button>
+  </div>
+</div>
+<script src="../common.js"></script>
+<script>
+{
+const W=480,H=760;
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const touch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
+$('ctl').textContent=touch?'모바일: 화면을 드래그해서 비둘기를 움직여요':'PC: 방향키 또는 WASD로 이동 (마우스 드래그도 가능)';
+
+const dpr=Math.min(2,devicePixelRatio||1);
+cv.width=W*dpr;cv.height=H*dpr;ctx.scale(dpr,dpr);
+
+const LINES={1:'에이야..',2:'바쁘니..??',3:'에이야~결과보고서 내일까지 써서 내~',4:'Love win all....',5:'그리고 이거 파ㅏㄹ 보면서 본인서류랑 편집 형태가 뭐가 다른지 한번 보고 ㅋㅋㅋㅋㅋㅋㅋ앞으로 반영하도록'};
+const L3B='나 모르는 사람인데..??';
+const STAGE_AT=[0,15,30,50,70]; // 1단계 0초, 2단계 15초, 3단계 30초, 4단계 50초, 5단계 70초
+let best=0;try{best=+localStorage.getItem('aya-best')||0}catch(e){}
+
+let S; // game state
+function reset(){
+  S={t:0,run:true,lives:3,inv:0,stage:1,banner:2,
+     p:{x:W/2,y:H-90,r:13},b:[],aya:{x:W/2,shout:0,line:LINES[1]},
+     cd:{s1:0.6,s2:1,s3:2,s4:2.5,s5:0},ci:0,spin:0,alt:0,ev:9,warn:[],evMsg:'',evT:0,flash:0};
+}
+reset();S.run=false;
+
+// ---- input ----
+const keys={};
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys[e.key.toLowerCase()]=1;if(e.key.startsWith('Arrow')||e.key===' ')e.preventDefault()});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
+let drag=null,target=null;
+function pos(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
+cv.addEventListener('pointerdown',e=>{const q=pos(e);drag={dx:S.p.x-q.x,dy:S.p.y-q.y};target={x:S.p.x,y:S.p.y};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const q=pos(e);target={x:q.x+drag.dx,y:q.y+drag.dy}});
+const end=()=>{drag=null;target=null};
+cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+
+// ---- bullets ----
+function txt(text,x,y,vx,vy,size,color,extra){
+  ctx.font=`900 ${size}px "Noto Sans KR",sans-serif`;
+  const w=ctx.measureText(text).width;
+  S.b.push(Object.assign({text,x,y,vx,vy,size,color,w,h:size},extra||{}));
+}
+const mouth=()=>({x:S.aya.x,y:120});
+function shout(line){S.aya.shout=0.6;S.aya.line=line}
+
+function spawn(dt){
+  const t=S.t,st=S.stage,m=mouth();
+  // 1단계: 에이야.. 가 흩뿌려짐 (모든 단계에서 계속)
+  S.cd.s1-=dt;
+  if(S.cd.s1<=0){
+    const rate=st===1?Math.max(.45,.95-t*.03):st===2?.95:st===3?1.1:.95;
+    S.cd.s1=rate;
+    const n=st===1&&t>10?2:1;
+    for(let i=0;i<n;i++)txt('에이야..',m.x,m.y,(Math.random()-.5)*200,150+Math.random()*70+t*1.1,18,'#1d1a14');
+    if(st===1)shout(LINES[1]);
+  }
+  // 2단계: 바쁘니..?? 가 좌우로 흔들리며 내려옴
+  if(st>=2){
+    S.cd.s2-=dt;
+    if(S.cd.s2<=0){
+      S.cd.s2=st===2?Math.max(.7,1.2-(t-15)*.025):1.7;
+      for(let i=0;i<2;i++)txt('바쁘니..??',m.x+(i?50:-50),m.y,(i?1:-1)*(40+Math.random()*60),125+Math.random()*45,18,'#3a0ca3',{sway:Math.random()*6,amp:120+Math.random()*80});
+      if(st===2)shout(LINES[2]);
+    }
+  }
+  // 3단계: 결과보고서 벽 / 나 모르는 사람인데 벽 (한 칸만 빈 단어 줄)
+  if(st>=3){
+    S.cd.s3-=dt;
+    if(S.cd.s3<=0){
+      S.cd.s3=st===3?Math.max(1.7,2.6-(t-30)*.04):3;
+      S.alt^=1;
+      const words=S.alt?['에이야~','결과보고서','내일까지','써서','내~']:['나','모르는','사람','인데..??'];
+      const slot=W/words.length,gap=Math.floor(Math.random()*words.length);
+      words.forEach((w,i)=>{if(i!==gap)txt(w,slot*i+slot/2,m.y+10,0,110+(t-30)*1,19,S.alt?'#c1121f':'#6a4c93',{box:1})});
+      shout(S.alt?LINES[3]:L3B);
+    }
+  }
+  // 돌발 상황: 단계와 상관없이 가끔 등장 (예고선 0.9초 뒤 발사)
+  S.cd.ev-=dt;
+  if(S.cd.ev<=0){
+    S.cd.ev=11+Math.random()*7;
+    if(Math.random()<.5){
+      S.evMsg='지도리치킨은 어떨까요???!?!?';
+      const ys=[Math.max(230,Math.min(H-60,S.p.y)),230+Math.random()*(H-300)];
+      ys.forEach((y,i)=>S.warn.push({k:'h',y,t:.9+i*.5,dir:Math.random()<.5?1:-1}));
+    }else{
+      S.evMsg='???: 저 오늘 못나올거 같아요';
+      const xs=[S.p.x,60+Math.random()*(W-120)];
+      xs.forEach((x,i)=>S.warn.push({k:'v',x,t:.9+i*.4}));
+    }
+    S.evT=2.4;
+  }
+  for(const w of S.warn){
+    w.t-=dt;
+    if(w.t<=0&&!w.done){w.done=1;
+      if(w.k==='h'){ctx.font='900 22px "Noto Sans KR",sans-serif';const tw=ctx.measureText('지도리치킨은 어떨까요???!?!?').width;
+        txt('지도리치킨은 어떨까요???!?!?',w.dir>0?-tw/2:W+tw/2,w.y,w.dir*(290+t*1.2),0,22,'#e85d04',{chick:1})}
+      else txt('???: 저 오늘 못나올거 같아요',w.x,H+20,0,-(230+t*1),16,'#495057',{box:1,vert:1});
+    }
+  }
+  S.warn=S.warn.filter(w=>!w.done);
+  // 4단계: Love win all.... 조준 부채꼴 + 하트
+  if(st>=4){
+    S.cd.s4-=dt;
+    if(S.cd.s4<=0){
+      S.cd.s4=st===4?Math.max(1.4,2.3-(t-50)*.02):3.4;
+      const chars=[...'Love win all'].filter(c=>c!==' ');
+      const base=Math.atan2(S.p.y-m.y,S.p.x-m.x),sp=175+(t-50)*1.2;
+      chars.forEach((c,i)=>{const a=base+(i-(chars.length-1)/2)*0.13;txt(c,m.x,m.y,Math.cos(a)*sp,Math.sin(a)*sp,22,'#d6336c')});
+      for(let k=0;k<8;k++){const a=Math.PI*(k/7);txt('♥',m.x,m.y,Math.cos(a)*130,Math.sin(a)*130+40,20,'#ff4d6d',{wob:Math.random()*6})}
+      if(st===4)shout(LINES[4]);
+    }
+  }
+  // 5단계(마지막): 대사 한 글자씩 회전 나선으로 발사 + ㅋ 폭탄
+  if(st>=5){
+    S.cd.s5-=dt;S.spin+=dt*1.6;
+    const chars=[...LINES[5]];
+    while(S.cd.s5<=0){
+      S.cd.s5+=Math.max(.06,.1-(t-70)*.0005);
+      const c=chars[S.ci%chars.length];S.ci++;
+      if(S.ci%chars.length===0)S.cd.s5+=.6;
+      if(c!==' '){
+        const a=Math.PI/2+Math.sin(S.spin)*1.2,sp=165+(t-70)*1;
+        txt(c,m.x,m.y,Math.cos(a)*sp,Math.sin(a)*sp,20,c==='ㅋ'?'#2b9348':'#1d1a14');
+      }
+      if(c==='ㅋ')for(let k=0;k<3;k++){const b=Math.random()*Math.PI;txt('ㅋ',m.x,m.y,Math.cos(b)*160,Math.sin(b)*160+60,18,'#2b9348')}
+    }
+    if(S.aya.shout<=0)shout(LINES[5]);
+  }
+}
+
+// ---- update ----
+function update(dt){
+  S.t+=dt;
+  const ns=S.t>=STAGE_AT[4]?5:S.t>=STAGE_AT[3]?4:S.t>=STAGE_AT[2]?3:S.t>=STAGE_AT[1]?2:1;
+  if(ns!==S.stage){S.stage=ns;S.banner=2.2;S.aya.line=LINES[ns];S.lives++;S.bonus=2.2}
+  S.banner=Math.max(0,S.banner-dt);S.bonus=Math.max(0,(S.bonus||0)-dt);
+  S.aya.x=W/2+Math.sin(S.t*.9)*150+Math.sin(S.t*2.3)*30;
+  S.aya.shout=Math.max(0,S.aya.shout-dt);
+  // player
+  const p=S.p,spd=300;
+  let mx=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0);
+  let my=(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.w?1:0);
+  if(mx||my){const l=Math.hypot(mx,my);p.x+=mx/l*spd*dt;p.y+=my/l*spd*dt}
+  if(target){const k=Math.min(1,dt*18);p.x+=(target.x-p.x)*k;p.y+=(target.y-p.y)*k}
+  p.x=Math.max(20,Math.min(W-20,p.x));p.y=Math.max(200,Math.min(H-30,p.y));
+  spawn(dt);
+  S.inv=Math.max(0,S.inv-dt);S.flash=Math.max(0,S.flash-dt);
+  for(const b of S.b){
+    b.x+=b.vx*dt;b.y+=b.vy*dt;
+    if(b.wob!==undefined){b.wob+=dt*5;b.x+=Math.sin(b.wob)*60*dt;b.vy+=40*dt}
+    if(b.sway!==undefined){b.sway+=dt*3;b.x+=Math.cos(b.sway)*b.amp*dt;if(b.x<30||b.x>W-30)b.vx=-b.vx}
+    // 충돌: 글자 박스 vs 비둘기 원 (판정은 약간 관대하게)
+    if(!S.inv&&!b.dead){
+      const hw=b.w/2*.9,hh=b.h/2*.75;
+      const cx=Math.max(b.x-hw,Math.min(p.x,b.x+hw)),cy=Math.max(b.y-hh,Math.min(p.y,b.y+hh));
+      if(Math.hypot(p.x-cx,p.y-cy)<p.r){b.dead=1;hit()}
+    }
+  }
+  S.b=S.b.filter(b=>!b.dead&&b.y<H+40&&b.y>-60&&b.x>-420&&b.x<W+420);
+  S.evT=Math.max(0,S.evT-dt);
+}
+function hit(){
+  S.lives--;S.inv=1.5;S.flash=.25;
+  try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}
+  if(S.lives<=0)gameOver();
+}
+function gameOver(){
+  S.run=false;
+  const t=S.t;
+  if(t>best){best=t;try{localStorage.setItem('aya-best',t)}catch(e){}}
+  over=true;
+  PW.gameOver({game:'pigeon',score:+t.toFixed(1),detail:S.stage+'단계',title:'퇴근 실패…',
+    message:`일환최 비둘기는 ${t.toFixed(1)}초 동안 버텼다. (${S.stage}단계 도달 · 최고 ${best.toFixed(1)}초)`,onRestart:start});
+}
+
+// ---- draw ----
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function drawBg(){
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#8fd3f4');g.addColorStop(.7,'#d8f1fb');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  // 빌딩 실루엣
+  ctx.fillStyle='#b9dcea';
+  [[0,330,70],[60,290,90],[150,350,60],[205,270,80],[290,320,70],[355,280,60],[410,340,70]].forEach(([x,y,w])=>{ctx.fillRect(x,y,w,H-y)});
+  ctx.fillStyle='#d8eef6';
+  for(let x=10;x<W;x+=26)for(let y=360;y<H-90;y+=30)ctx.fillRect(x,y,10,12);
+  // 광장 바닥
+  ctx.fillStyle='#e9dcc3';ctx.fillRect(0,H-70,W,70);
+  ctx.fillStyle='#d4c3a3';for(let x=0;x<W;x+=40)ctx.fillRect(x,H-70,2,70);
+  // 사무실 책상 띠 (Aya 자리)
+  ctx.fillStyle='#1d1a14';ctx.fillRect(0,150,W,8);
+}
+function drawAya(){
+  const a=S.aya,x=a.x,y=78,sh=a.shout>0;
+  ctx.save();ctx.translate(x,y);
+  if(sh){ctx.translate(Math.sin(S.t*60)*2,0)}
+  // 긴 머리 (뒤)
+  ctx.fillStyle='#3d2418';rr(-36,-24,72,82,26);ctx.fill();
+  // 몸 (블라우스 + 재킷)
+  ctx.fillStyle='#9d0208';rr(-34,32,68,44,14);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(-13,32);ctx.lineTo(0,56);ctx.lineTo(13,32);ctx.fill();
+  ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.arc(0,44,3,0,7);ctx.fill();
+  // 머리
+  ctx.fillStyle='#ffd7b5';ctx.beginPath();ctx.arc(0,0,29,0,7);ctx.fill();
+  // 앞머리
+  ctx.fillStyle='#3d2418';ctx.beginPath();ctx.arc(0,-4,31,Math.PI*1.02,Math.PI*1.98);ctx.fill();
+  ctx.beginPath();ctx.ellipse(-12,-14,16,9,.35,0,7);ctx.fill();
+  // 귀걸이
+  ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.arc(-29,10,3.5,0,7);ctx.arc(29,10,3.5,0,7);ctx.fill();
+  // 볼터치
+  ctx.fillStyle='rgba(255,105,140,.45)';ctx.beginPath();ctx.ellipse(-17,9,6,3.5,0,0,7);ctx.ellipse(17,9,6,3.5,0,0,7);ctx.fill();
+  // 눈 (속눈썹)
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(-12,0,6,4.5,0,0,7);ctx.ellipse(12,0,6,4.5,0,0,7);ctx.fill();
+  ctx.fillStyle='#1d1a14';ctx.beginPath();ctx.arc(-11,0.5,3,0,7);ctx.arc(11,0.5,3,0,7);ctx.fill();
+  ctx.strokeStyle='#1d1a14';ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.moveTo(-19,-3);ctx.lineTo(-22,-6);ctx.moveTo(19,-3);ctx.lineTo(22,-6);ctx.stroke();
+  // 화난 눈썹
+  ctx.beginPath();ctx.moveTo(-21,-12);ctx.lineTo(-6,-8);ctx.moveTo(21,-12);ctx.lineTo(6,-8);ctx.stroke();
+  // 입
+  ctx.fillStyle='#d00000';
+  if(sh){ctx.beginPath();ctx.ellipse(0,16,9,9,0,0,7);ctx.fill()}else{ctx.fillRect(-7,14,14,3)}
+  ctx.restore();
+  // 명찰
+  ctx.font='900 13px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillStyle='#ffd23f';rr(x-30,y+80,60,20,6);ctx.fill();
+  ctx.fillStyle='#1d1a14';ctx.fillText('Aya 과장',x,y+90);
+  // 말풍선
+  if(sh){
+    let fs=15;ctx.font=`900 ${fs}px "Noto Sans KR",sans-serif`;
+    while(ctx.measureText(a.line).width>W-36&&fs>9){fs--;ctx.font=`900 ${fs}px "Noto Sans KR",sans-serif`}
+    const tw=ctx.measureText(a.line).width+22,bx=Math.max(6,Math.min(W-tw-6,x+36)),by=14;
+    ctx.fillStyle='#fff';ctx.strokeStyle='#1d1a14';ctx.lineWidth=3;rr(bx,by,tw,30,12);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#1d1a14';ctx.textAlign='left';ctx.fillText(a.line,bx+11,by+16);
+  }
+}
+function drawPigeon(){
+  const p=S.p;if(S.inv&&Math.floor(S.inv*12)%2)return;
+  ctx.save();ctx.translate(p.x,p.y);
+  const bob=Math.sin(S.t*14)*1.5;
+  // 발
+  ctx.strokeStyle='#f77f00';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-5,14);ctx.lineTo(-7,22);ctx.moveTo(5,14);ctx.lineTo(7,22);ctx.stroke();
+  // 몸
+  ctx.fillStyle='#8d99ae';ctx.beginPath();ctx.ellipse(0,4,20,15,0,0,7);ctx.fill();
+  ctx.fillStyle='#6c7891';ctx.beginPath();ctx.ellipse(-6,6,12,8,-.3,0,7);ctx.fill();
+  // 목 (무지개빛)
+  ctx.fillStyle='#4f9d8a';ctx.beginPath();ctx.ellipse(9,-6+bob,9,8,0,0,7);ctx.fill();
+  ctx.fillStyle='#8e6bbf';ctx.beginPath();ctx.ellipse(11,-3+bob,6,4,0,0,7);ctx.fill();
+  // 머리
+  ctx.fillStyle='#8d99ae';ctx.beginPath();ctx.arc(13,-14+bob,8,0,7);ctx.fill();
+  ctx.fillStyle='#f77f00';ctx.beginPath();ctx.arc(16,-16+bob,2.6,0,7);ctx.fill();
+  ctx.fillStyle='#1d1a14';ctx.beginPath();ctx.arc(16,-16+bob,1.3,0,7);ctx.fill();
+  ctx.fillStyle='#ffb703';ctx.beginPath();ctx.moveTo(20,-14+bob);ctx.lineTo(27,-12+bob);ctx.lineTo(20,-10+bob);ctx.fill();
+  // 땀
+  if(S.stage>=3){ctx.fillStyle='#4cc9f0';ctx.beginPath();ctx.ellipse(-2,-16,2.5,4,0,0,7);ctx.fill()}
+  ctx.restore();
+  ctx.font='900 12px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillStyle='#1d1a14';ctx.fillText('일환최',p.x,p.y+32);
+}
+function drawBullets(){
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  for(const b of S.b){
+    ctx.font=`900 ${b.size}px "Noto Sans KR",sans-serif`;
+    if(b.chick){ctx.fillStyle='#ffba08';ctx.strokeStyle='#1d1a14';ctx.lineWidth=3;rr(b.x-b.w/2-10,b.y-b.h/2-6,b.w+20,b.h+12,b.h);ctx.fill();ctx.stroke()}
+    else if(b.box){ctx.fillStyle='#fff';ctx.strokeStyle=b.color==='#495057'?'#495057':'#c1121f';ctx.lineWidth=2;rr(b.x-b.w/2-6,b.y-b.h/2-4,b.w+12,b.h+8,6);ctx.fill();ctx.stroke()}
+    else{ctx.lineWidth=4;ctx.strokeStyle='rgba(255,255,255,.9)';ctx.strokeText(b.text,b.x,b.y)}
+    ctx.fillStyle=b.color;ctx.fillText(b.text,b.x,b.y);
+  }
+}
+function drawWarn(){
+  const blink=.25+.25*Math.sin(S.t*30);
+  for(const w of S.warn){
+    ctx.fillStyle=`rgba(230,57,70,${blink})`;
+    if(w.k==='h')ctx.fillRect(0,w.y-18,W,36);else ctx.fillRect(w.x-110,200,220,H-200);
+  }
+  if(S.evT>0){
+    ctx.font='900 15px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    const tw=150;
+    ctx.fillStyle='#e63946';rr(W/2-tw/2,170,tw,30,15);ctx.fill();
+    ctx.fillStyle='#fff';ctx.fillText('돌발 상황!',W/2,186);
+  }
+}
+function drawBanner(){
+  if(S.banner<=0||!S.run)return;
+  const a=Math.min(1,S.banner*2);
+  ctx.globalAlpha=a;ctx.fillStyle='#1d1a14';ctx.fillRect(0,H/2-50,W,100);
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillStyle='#ffd23f';ctx.font='400 40px "Black Han Sans",sans-serif';ctx.fillText(`${S.stage}단계`,W/2,S.bonus>0?H/2-14:H/2);
+  if(S.bonus>0){ctx.fillStyle='#ff8fa3';ctx.font='900 18px "Noto Sans KR",sans-serif';ctx.fillText('클리어 보너스 목숨 +1 ♥',W/2,H/2+26)}
+  ctx.fillStyle='#fff';const bt=true?'':S.stage===3?'결과보고서 + 나 모르는 사람인데..??':S.stage===5?'마지막 공격! 파ㅏㄹ 보면서 ㅋㅋㅋㅋ':LINES[S.stage];ctx.font='900 17px "Noto Sans KR",sans-serif';ctx.fillText(bt,W/2,H/2+24);
+  ctx.globalAlpha=1;
+}
+function draw(){
+  drawBg();drawWarn();drawBullets();drawPigeon();drawAya();drawBanner();
+  if(S.flash>0){ctx.fillStyle=`rgba(230,57,70,${S.flash*1.6})`;ctx.fillRect(0,0,W,H)}
+  $('time').textContent=S.t.toFixed(1)+'초';
+  $('lives').textContent=S.lives>5?'♥×'+S.lives:'♥'.repeat(Math.max(0,S.lives))+'♡'.repeat(Math.max(0,3-Math.max(0,S.lives)));
+}
+
+let last=0,over=false;
+function loop(ts){
+  const dt=Math.min(.033,(ts-last)/1000||0);last=ts;
+  if(S.run)update(dt);
+  draw();requestAnimationFrame(loop);
+}
+function start(){reset();$('start').hidden=true;over=false}
+$('go').addEventListener('click',start);
+
+addEventListener('keydown',e=>{if(!S.run&&!over&&e.target.tagName!=='INPUT'&&e.target.tagName!=='BUTTON'&&(e.key==='Enter'||e.key===' '))start()});
+document.fonts?.ready.then(()=>{});
+function fit(){
+  const hd=document.querySelector('header').offsetHeight;
+  const aw=Math.min(window.innerWidth-24,520),ah=window.innerHeight-hd-18;
+  let w=aw,h=w*H/W;if(h>ah){h=ah;w=h*W/H}
+  const b=$('box');b.style.width=Math.floor(w)+'px';b.style.height=Math.floor(h)+'px';
+}
+fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>랜덤 북카페 · 비둘기 월드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4c543;--ink:#2a1a10;--card:#fffaf0;--soft:#fbe7a6;--wood:#8a5330;--acc:#e2492f;--ok:#1f8a5a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",-apple-system,sans-serif;overflow-x:hidden;-webkit-text-size-adjust:100%}
+h1,h2,.jua{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{max-width:980px;margin:0 auto;padding:16px 16px 10px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;justify-content:space-between}
+header h1{margin:0;font-size:clamp(32px,6vw,50px);line-height:1.05}
+header p{margin:6px 0 0;font-size:16px}
+.back{display:inline-block;color:var(--ink);font-weight:700;font-size:14px;text-decoration:none;border:2px solid var(--ink);border-radius:10px;padding:3px 10px;margin-bottom:8px;background:var(--card)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--card);border:3px solid var(--ink);border-radius:999px;padding:4px 14px;font-size:15px;white-space:nowrap}
+.chip b{font-family:Jua,sans-serif;font-weight:400;font-size:20px;margin-left:4px}
+main{max-width:980px;margin:0 auto;padding:8px 16px 40px}
+.stage{background:var(--card);border:4px solid var(--ink);border-radius:24px;overflow:hidden;box-shadow:8px 8px 0 var(--ink)}
+.shelf{height:112px;border-bottom:12px solid var(--wood);background:
+ linear-gradient(var(--wood),var(--wood)) 0 48px/100% 10px no-repeat,
+ repeating-linear-gradient(90deg,#c0392b 0,#c0392b 18px,#2e6fab 18px,#2e6fab 40px,#f2c14e 40px,#f2c14e 54px,#3d6b52 54px,#3d6b52 78px,#8e6c8a 78px,#8e6c8a 96px,#e07a5f 96px,#e07a5f 120px,#264653 120px,#264653 136px,#d9a05b 136px,#d9a05b 150px) 0 8px/100% 40px no-repeat,
+ repeating-linear-gradient(90deg,#264653 0,#264653 22px,#e9c46a 22px,#e9c46a 34px,#a23b2a 34px,#a23b2a 58px,#6d8fb3 58px,#6d8fb3 72px,#f4a261 72px,#f4a261 96px,#4a4e69 96px,#4a4e69 112px,#7a9e7e 112px,#7a9e7e 134px) 0 66px/100% 34px no-repeat;
+ background-color:#5e371f}
+#play{padding:18px 16px 22px;min-height:420px}
+@media(min-width:700px){#play{padding:18px 28px 22px}}
+.counter{height:22px;background:var(--wood);border-top:4px solid var(--ink)}
+.scene{display:flex;align-items:flex-end}
+.scene .who{flex:0 0 110px;margin-right:14px}
+@media(min-width:700px){.scene .who{flex-basis:140px}}
+.bubble{position:relative;flex:1;background:var(--soft);border:3px solid var(--ink);border-radius:22px;padding:14px 18px;margin-bottom:28px;display:flex;align-items:center}
+.bubble::before{content:"";position:absolute;left:-14px;bottom:18px;width:22px;height:22px;background:var(--soft);border-left:3px solid var(--ink);border-bottom:3px solid var(--ink);transform:rotate(45deg)}
+.bubble .say{font-family:Jua,sans-serif;font-size:clamp(20px,3.4vw,28px);line-height:1.25}
+.bubble .tag{display:inline-block;font:700 13px "Noto Sans KR",sans-serif;background:var(--ink);color:var(--card);border-radius:6px;padding:1px 8px;margin-bottom:4px}
+.bubble .mini{flex:0 0 64px;margin-right:12px}
+.timer{height:12px;border:3px solid var(--ink);border-radius:99px;overflow:hidden;margin:4px 0 16px;background:var(--card)}
+.timer i{display:block;height:100%;width:100%;background:var(--acc)}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:640px){.choices{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.choices button{background:var(--card);border:3px solid var(--ink);border-radius:18px;padding:10px 8px 12px;display:flex;flex-direction:column;align-items:center;box-shadow:4px 4px 0 var(--ink);transition:transform .12s,box-shadow .12s}
+.choices button:hover:not(:disabled){transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink)}
+.choices button:disabled{cursor:default}
+.choices button svg{width:86px;max-width:100%;height:auto}
+.choices button span{font-family:Jua,sans-serif;font-size:19px;line-height:1.2;text-align:center;margin-top:4px}
+.choices button small{font-size:13px;opacity:.7}
+.choices .ok{background:var(--ok);color:#fff}
+.choices .no{background:var(--acc);color:#fff}
+.choices .dim{opacity:.45}
+.fb{margin-top:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;min-height:52px}
+.fb p{margin:0;font-size:17px;flex:1 1 260px}
+.fb p b{font-family:Jua,sans-serif;font-weight:400;font-size:22px;margin-right:6px}
+.big{background:var(--acc);color:#fff;border:3px solid var(--ink);border-radius:14px;padding:10px 22px;min-height:48px;font-family:Jua,sans-serif;font-size:21px;box-shadow:4px 4px 0 var(--ink)}
+.panel{text-align:center;padding:10px 0}
+.panel h2{font-size:clamp(28px,5vw,40px);margin:6px 0}
+.panel .cups{display:flex;justify-content:center;align-items:flex-end;margin:6px 0 4px}
+.panel .cups svg{width:84px;margin:0 3px}
+.panel .arrow{font-family:Jua,sans-serif;font-size:30px;padding-bottom:26px}
+.panel ul{list-style:none;padding:0;margin:14px auto 20px;max-width:460px;text-align:left}
+.panel li{background:var(--soft);border-radius:12px;padding:8px 14px;margin-bottom:8px}
+.score{font-family:Jua,sans-serif;font-size:64px;line-height:1;margin:8px 0}
+.steam{animation:rise 2.4s ease-in-out infinite}
+@keyframes rise{0%,100%{transform:translateY(0);opacity:.55}50%{transform:translateY(-3px);opacity:.25}}
+.pop{animation:pop .35s ease-out}
+@keyframes pop{0%{transform:scale(.92);opacity:0}100%{transform:none;opacity:1}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <a class="back" href="../index.html">← 게임 목록</a>
+    <h1>랜덤 북카페</h1>
+    <p>시킨 대로 나올까요? 우리 북카페에서 <b>진짜로 나올 음료</b>를 맞혀 보세요.</p>
+  </div>
+  <div class="chips" aria-live="polite">
+    <span class="chip">문제<b id="cQ">0/10</b></span>
+    <span class="chip">점수<b id="cS">0</b></span>
+    <span class="chip">콤보<b id="cC">0</b></span>
+    <span class="chip">최고점<b id="cB">0</b></span>
+  </div>
+</header>
+<main>
+<section class="stage" aria-label="게임 화면">
+  <div class="shelf" aria-hidden="true"></div>
+  <div id="play">
+    <div class="panel">
+      <div class="cups" id="introCups"></div>
+      <h2>어서 오세요, 랜덤 북카페입니다</h2>
+      <p>손님 10명이 차례로 찾아와요. 한 문제당 10초!<br>틀려도 괜찮아요. 하다 보면 우리 북카페의 법칙이 보여요.</p>
+      <ul>
+        <li><b>뭐가 나올까?</b> 주문을 보고 실제로 나올 음료 고르기</li>
+        <li><b>원래 뭘 시켰지?</b> 받은 음료를 보고 원래 주문 추리하기</li>
+        <li><b>더블 착오</b> 주문이 두 번 꼬이면? 점수 1.5배</li>
+      </ul>
+      <button class="big" id="startBtn">영업 시작</button>
+      <p style="font-size:14px;opacity:.75;margin-top:14px">키보드 1~4로 고르고, Enter로 다음 손님을 불러요.</p>
+    </div>
+  </div>
+  <div class="counter" aria-hidden="true"></div>
+</section>
+</main>
+<script src="../common.js"></script>
+<script>
+{
+const KEY='bookcafe-mixups-v1';
+const DEFAULT_RULES=[['핫 캐모마일','아이스티'],['아이스티','아이스 라떼']];
+const DR={
+ '핫 캐모마일':{t:'hot',c:'#e9c46a'},
+ '아이스티':{t:'ice',c:'#c8742a'},
+ '아이스 라떼':{t:'ice',c:'#b98a5e'},
+ '아메리카노':{t:'hot',c:'#3d2216'},
+ '핫초코':{t:'hot',c:'#7a4128'},
+ '레몬에이드':{t:'ice',c:'#f1dd4f'},
+ '유자차':{t:'hot',c:'#f0a92e'},
+ '아이스 녹차라떼':{t:'ice',c:'#8fbf5e'},
+ '딸기라떼':{t:'ice',c:'#ef8fa8'}
+};
+const ROUNDS=10, LIMIT=10000;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}return a};
+const jong=w=>{const c=w.trim().slice(-1).charCodeAt(0);return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28>0};
+const eul=w=>esc(w)+(jong(w)?'을':'를');
+const ga=w=>esc(w)+(jong(w)?'이':'가');
+const now=()=>(window.performance&&performance.now)?performance.now():Date.now();
+
+const rules=DEFAULT_RULES;let best=0, game=null, raf=0;
+
+function info(n){
+  if(DR[n])return DR[n];
+  let h=0;for(const ch of n)h=(h*31+ch.charCodeAt(0))%360;
+  return {t:/아이스|에이드|스무디|프라페|쉐이크/.test(n)?'ice':'hot',c:`hsl(${h},60%,52%)`};
+}
+function cup(n){
+  const {t,c}=info(n);
+  if(t==='hot')return `<svg viewBox="0 0 100 100" aria-hidden="true">
+    <path class="steam" d="M38 22q-6-8 0-16M52 22q-6-8 0-16M66 22q-6-8 0-16" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <ellipse cx="50" cy="87" rx="40" ry="7" fill="#fff" stroke="#2a1a10" stroke-width="3"/>
+    <path d="M74 42q18 0 16 16q-2 14-18 12" fill="none" stroke="#2a1a10" stroke-width="5"/>
+    <path d="M22 30h56l-6 46q-2 8-10 8H38q-8 0-10-8z" fill="#fff" stroke="#2a1a10" stroke-width="3"/>
+    <path d="M24.5 50h51l-1.2 9h-48.6z" fill="${c}"/>
+    <ellipse cx="50" cy="31" rx="27" ry="6" fill="${c}" stroke="#2a1a10" stroke-width="2.5"/></svg>`;
+  const milk=/라떼/.test(n)?`<path d="M30.6 34h38.8l-1.1 13H31.7z" fill="#f7efe2" opacity=".9"/>`:'';
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">
+    <path d="M60 2l-8 46" stroke="#e2492f" stroke-width="5" stroke-linecap="round"/>
+    <path d="M28 18h44l-6 70q-1 6-7 6H41q-6 0-7-6z" fill="rgba(255,255,255,.55)" stroke="#2a1a10" stroke-width="3"/>
+    <path d="M30.6 34h38.8l-4.4 52q-.8 4-5 4H40q-4.2 0-5-4z" fill="${c}"/>${milk}
+    <g fill="rgba(255,255,255,.75)" stroke="rgba(42,26,16,.35)" stroke-width="1.5">
+      <rect x="36" y="38" width="12" height="12" rx="2" transform="rotate(12 42 44)"/>
+      <rect x="52" y="48" width="12" height="12" rx="2" transform="rotate(-10 58 54)"/>
+      <rect x="40" y="60" width="11" height="11" rx="2" transform="rotate(20 45 65)"/></g>
+    <path d="M28 18h44l-6 70q-1 6-7 6H41q-6 0-7-6z" fill="none" stroke="#2a1a10" stroke-width="3"/></svg>`;
+}
+const SKIN=['#f5d0b0','#e8b48c','#c98d63','#f1c7a3'],HAIR=['#2a1a10','#6b3a1e','#9a9a9a','#c4762b','#1f2a44'],SHIRT=['#2e6fab','#3d6b52','#8e6c8a','#e07a5f','#264653','#c0392b'],BOOK=['#f2c14e','#e07a5f','#2e6fab','#7a9e7e'];
+function person(p,mood){
+  const mouth=mood==='puzzled'?'<path d="M50 70q5-4 10 0q5 4 10 0" fill="none" stroke="#2a1a10" stroke-width="3" stroke-linecap="round"/><text x="96" y="30" font-family="Jua" font-size="28" fill="currentColor">?</text>'
+   :mood==='happy'?'<path d="M49 66q11 12 22 0" fill="#fff" stroke="#2a1a10" stroke-width="3" stroke-linecap="round"/>'
+   :'<path d="M52 67q8 6 16 0" fill="none" stroke="#2a1a10" stroke-width="3" stroke-linecap="round"/>';
+  return `<svg viewBox="0 0 120 140" aria-hidden="true">
+    <path d="M18 140q2-48 42-50q40 2 42 50z" fill="${p.shirt}" stroke="#2a1a10" stroke-width="3"/>
+    <circle cx="60" cy="52" r="30" fill="${p.skin}" stroke="#2a1a10" stroke-width="3"/>
+    <path d="M29 50q0-34 31-34t31 34q-8-20-31-20t-31 20z" fill="${p.hair}" stroke="#2a1a10" stroke-width="3"/>
+    ${p.glasses?'<g fill="none" stroke="#2a1a10" stroke-width="2.5"><circle cx="48" cy="54" r="8"/><circle cx="72" cy="54" r="8"/><path d="M56 54h8"/></g>':''}
+    <circle cx="48" cy="54" r="2.6" fill="#2a1a10"/><circle cx="72" cy="54" r="2.6" fill="#2a1a10"/>
+    ${mouth}
+    <g transform="rotate(-8 60 118)"><rect x="38" y="104" width="44" height="30" rx="3" fill="${p.book}" stroke="#2a1a10" stroke-width="3"/><path d="M60 104v30" stroke="#2a1a10" stroke-width="2"/></g></svg>`;
+}
+const newPerson=()=>({skin:rnd(SKIN),hair:rnd(HAIR),shirt:rnd(SHIRT),book:rnd(BOOK),glasses:Math.random()<.5});
+
+const serve=d=>{const r=rules.find(x=>x[0]===d);return r?r[1]:d};
+function allDrinks(){const s=new Set(Object.keys(DR));rules.forEach(r=>{s.add(r[0]);s.add(r[1])});return Array.from(s)}
+function opts(ans,pool,traps){
+  const set=[ans];traps.forEach(x=>{if(set.indexOf(x)<0)set.push(x)});
+  const rest=shuffle(pool.filter(x=>set.indexOf(x)<0));
+  while(set.length<4&&rest.length)set.push(rest.pop());
+  return shuffle(set.slice(0,4));
+}
+function makeQ(){
+  const all=allDrinks(),srcs=rules.map(r=>r[0]);
+  const dbl=srcs.filter(s=>serve(serve(s))!==serve(s));
+  const roll=Math.random();
+  if(rules.length&&roll<.22){
+    const r=rnd(rules),s=r[0],t=r[1];
+    const pool=all.filter(d=>serve(d)!==t);
+    return {kind:'reverse',show:t,ans:s,options:opts(s,pool,[t,serve(t)].filter(x=>serve(x)!==t))};
+  }
+  if(dbl.length&&roll<.36){
+    const s=rnd(dbl),a=serve(serve(s));
+    return {kind:'double',show:s,ans:a,options:opts(a,all,[s,serve(s)])};
+  }
+  const o=(srcs.length&&Math.random()<.6)?rnd(srcs):rnd(all);
+  const a=serve(o);
+  return {kind:'serve',show:o,ans:a,options:opts(a,all,[o])};
+}
+
+function chips(){
+  $('#cQ').textContent=game?`${Math.min(game.i,ROUNDS)}/${ROUNDS}`:`0/${ROUNDS}`;
+  $('#cS').textContent=game?game.score:0;
+  $('#cC').textContent=game?game.combo:0;
+  $('#cB').textContent=best;
+}
+function save(){try{localStorage.setItem(KEY+'-best',String(best))}catch(e){}}
+
+function start(){game={i:0,score:0,correct:0,combo:0,q:null,locked:false,prev:''};next()}
+function next(){
+  cancelAnimationFrame(raf);
+  if(game.i>=ROUNDS)return end();
+  let q,tries=0;
+  do{q=makeQ();tries++}while(q.kind+q.show===game.prev&&tries<6);
+  game.prev=q.kind+q.show;game.q=q;game.i++;game.locked=false;game.p=newPerson();
+  chips();
+  const tag={serve:'뭐가 나올까?',reverse:'원래 뭘 시켰지?',double:'더블 착오 · 점수 1.5배'}[q.kind];
+  const say={
+    serve:`"${esc(q.show)} 한 잔 주세요!"`,
+    reverse:`${ga(q.show)} 나왔어요. 손님은 원래 뭘 시켰을까요?`,
+    double:`"${esc(q.show)} 주세요!" 주문이 직원 두 명을 거쳐 전달됐어요.`
+  }[q.kind];
+  $('#play').innerHTML=`<div class="pop">
+    <div class="scene"><div class="who" id="who">${person(game.p)}</div>
+      <div class="bubble"><div class="mini">${cup(q.show)}</div><div><span class="tag">${tag}</span><div class="say">${say}</div></div></div></div>
+    <div class="timer" aria-hidden="true"><i id="bar"></i></div>
+    <div class="choices" id="choices">${q.options.map((d,i)=>`<button data-i="${i}" aria-label="${i+1}번 ${esc(d)}">${cup(d)}<span>${esc(d)}</span><small>${i+1}</small></button>`).join('')}</div>
+    <div class="fb" id="fb"><p>${q.kind==='reverse'?'받은 음료가 나오게 되는 주문을 골라요.':'카운터에 실제로 올라올 음료를 골라요.'}</p></div></div>`;
+  const t0=now();
+  const tick=()=>{
+    const left=Math.max(0,LIMIT-(now()-t0));
+    const bar=$('#bar');if(bar)bar.style.width=(left/LIMIT*100)+'%';
+    game.left=left;
+    if(left<=0)return answer(-1);
+    raf=requestAnimationFrame(tick);
+  };
+  raf=requestAnimationFrame(tick);
+}
+function answer(idx){
+  if(!game||game.locked)return;
+  game.locked=true;cancelAnimationFrame(raf);
+  const q=game.q,pick=q.options[idx],ok=pick===q.ans;
+  Array.prototype.forEach.call(document.querySelectorAll('#choices button'),(b,i)=>{
+    b.disabled=true;
+    const d=q.options[i];
+    b.classList.add(d===q.ans?'ok':i===idx?'no':'dim');
+  });
+  let gain=0;
+  if(ok){game.combo++;game.correct++;gain=Math.round((100+Math.ceil(game.left/1000)*10+(game.combo>1?(game.combo-1)*20:0))*(q.kind==='double'?1.5:1));game.score+=gain}
+  else game.combo=0;
+  chips();
+  const mixed=q.kind==='serve'?q.ans!==q.show:true;
+  $('#who').innerHTML=person(game.p,ok?'happy':'puzzled');
+  let why;
+  if(q.kind==='serve')why=mixed?`${eul(q.show)} 시키면 <b style="font-size:inherit;font-family:inherit;color:var(--acc)">${ga(q.ans)}</b> 나와요.`:`이번엔 착오 없이 ${ga(q.show)} 그대로 나왔어요.`;
+  else if(q.kind==='reverse')why=`${eul(q.ans)} 시켰더니 ${ga(q.show)} 나온 거였어요.`;
+  else why=`${esc(q.show)} → ${esc(serve(q.show))} → ${esc(q.ans)}. 두 번 꼬였어요!`;
+  const head=idx<0?'시간 초과!':ok?(game.combo>2?`${game.combo}연속 정답!`:'정답!'):'땡!';
+  const last=game.i>=ROUNDS;
+  $('#fb').innerHTML=`<p><b>${head}</b>${why}${ok?` <span style="opacity:.7">+${gain}점</span>`:''}</p><button class="big" id="nextBtn">${last?'결과 보기':'다음 손님'}</button>`;
+  try{$('#nextBtn').focus({preventScroll:true})}catch(e){}
+}
+function end(){
+  cancelAnimationFrame(raf);
+  const g=game;game.done=true;
+  if(g.score>best){best=g.score;save()}
+  const c=g.correct;
+  const r=c>=9?['북카페 명예 바리스타','이제 주문서 없이도 다 알아요.']:c>=7?['착오 해독가','웬만한 착오는 눈치채요.']:c>=4?['주말 단골','조금만 더 오면 다 외워요.']:['처음 온 손님','괜찮아요, 책이 재밌으면 됐죠.'];
+  const rank=r[0],line=r[1];
+  $('#play').innerHTML=`<div class="panel pop">
+    <div class="cups">${person(newPerson(),'happy').replace('<svg','<svg style="width:110px"')}</div>
+    <p style="margin:0">오늘의 칭호</p><h2>${rank}</h2>
+    <div class="score">${g.score}점</div>
+    <p>${ROUNDS}명 중 <b>${c}명</b>의 음료를 맞혔어요. ${line}</p>
+    <p style="opacity:.75">최고점 ${best}점</p>
+    <button class="big" id="againBtn">다시 영업하기</button></div>`;
+  chips();
+  if(g.score>0)PW.gameOver({game:'bookcafe',score:g.score,detail:`${c}/${ROUNDS} 정답`,title:rank,message:`${ROUNDS}명 중 ${c}명의 음료를 맞혔어요. ${line}`,onRestart:start});
+}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.closest('.pw-ov'))return;
+  if(b.id==='startBtn'||b.id==='againBtn')return start();
+  if(b.id==='nextBtn')return next();
+  if(b.dataset.i!==undefined&&b.closest('#choices'))return answer(+b.dataset.i);
+});
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(game&&!game.locked&&!game.done&&/^[1-4]$/.test(e.key)){const i=+e.key-1;if(i<game.q.options.length)answer(i)}
+});
+
+try{best=+localStorage.getItem(KEY+'-best')||0}catch(e){}
+$('#introCups').innerHTML=cup('핫 캐모마일')+'<span class="arrow">→</span><span class="arrow" style="font-size:64px;padding-bottom:6px">?</span>';
+chips();
+}
+</script>
+</body>
+</html>

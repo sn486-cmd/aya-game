@@ -2,430 +2,118 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Aya 과장 샤우팅 피하기</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>비둘기 월드</title>
+<meta name="description" content="비둘기들이 주인공인 미니게임 모음. 일둘기의 모험, 랜덤 북카페, 인지의 제왕, 동아리 운영 게임과 게임별 TOP 10 랭킹.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:#ffd23f;--ink:#1d1a14;--frame:#1d1a14;--accent:#e63946}
+:root{--sky:#8fd3f4;--ink:#1d1a14;--paper:#fffaf0;--gold:#ffd23f;--accent:#e63946}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;align-items:center;-webkit-user-select:none;user-select:none}
-header{width:100%;max-width:520px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px 6px}
-h1{font:400 clamp(20px,5vw,28px)/1.05 "Black Han Sans",sans-serif;margin:0}
-#hud{display:flex;gap:14px;font-weight:900;font-size:16px;white-space:nowrap}
-#lives{color:var(--accent);letter-spacing:2px}
-#wrap{flex:1;width:100%;display:flex;justify-content:center;align-items:flex-start;padding:0 8px 10px;min-height:0}
-#box{position:relative;height:100%;aspect-ratio:480/760;max-width:100%;border:4px solid var(--frame);border-radius:18px;overflow:hidden;background:#8fd3f4;box-shadow:8px 8px 0 var(--frame)}
-canvas{display:block;width:100%;height:100%;touch-action:none}
-.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:rgba(29,26,20,.72);color:#fff}
-.ov[hidden]{display:none}
-.ov h2{font:400 clamp(28px,8vw,44px)/1.05 "Black Han Sans",sans-serif;margin:0;color:#ffd23f}
-.ov p{margin:0;font-size:16px;max-width:30ch}
-.ov ol{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:15px;text-align:left}
-.ov li b{color:#ffd23f}
-button{font:400 22px "Black Han Sans",sans-serif;background:var(--accent);color:#fff;border:3px solid #fff;border-radius:14px;padding:10px 28px;min-height:48px;cursor:pointer}
-button:focus-visible{outline:3px solid #ffd23f;outline-offset:3px}
-.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-.sec{background:transparent;font-size:18px;padding:8px 20px}
-input{font:700 16px "Noto Sans KR",sans-serif;padding:10px 12px;border-radius:12px;border:3px solid #fff;width:12em;min-height:48px;text-align:center}
-#rlist{list-style:none;margin:0;padding:0;width:min(100%,320px);display:grid;gap:4px;font-size:15px;counter-reset:r}
-#rlist li{display:grid;grid-template-columns:2.2em 1fr auto;gap:8px;align-items:center;background:rgba(255,255,255,.1);border-radius:10px;padding:6px 10px;text-align:left}
-#rlist li:nth-child(-n+3){background:rgba(255,210,63,.25)}
-#rlist li.me{outline:2px solid #ffd23f}
-#rlist b{color:#ffd23f;font-family:"Black Han Sans",sans-serif;font-size:17px}
-#rlist span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.small{font-size:13px!important;opacity:.8}
-.ctl{font-size:14px;opacity:.9;background:rgba(255,255,255,.12);padding:6px 12px;border-radius:10px}
+body{margin:0;background:var(--sky);color:var(--ink);font:16px/1.55 "Noto Sans KR",-apple-system,sans-serif;-webkit-text-size-adjust:100%}
+a{color:inherit}
+.hero{position:relative;overflow:hidden;background:linear-gradient(#8fd3f4,#d8f1fb);border-bottom:6px solid var(--ink);padding:36px 16px 0;padding-top:calc(36px + env(safe-area-inset-top))}
+.hero .in{max-width:1000px;margin:0 auto;position:relative;z-index:1}
+.hero h1{font:400 64px/1 "Black Han Sans",sans-serif;margin:0;letter-spacing:1px;color:var(--ink);text-shadow:4px 4px 0 var(--gold)}
+@media(max-width:520px){.hero h1{font-size:48px}}
+.hero p{margin:10px 0 0;font-size:17px;font-weight:700;max-width:30em}
+.hero svg.city{display:block;width:100%;height:150px;margin-top:18px}
+main{max-width:1000px;margin:0 auto;padding:24px 16px 40px}
+h2{font:400 30px/1.1 "Black Han Sans",sans-serif;margin:8px 0 14px}
+.games{display:flex;flex-wrap:wrap;margin:0 -8px}
+.g{flex:0 0 50%;padding:8px}
+@media(max-width:640px){.g{flex-basis:100%}}
+.g a{display:flex;text-decoration:none;background:var(--paper);border:4px solid var(--ink);border-radius:20px;box-shadow:6px 6px 0 var(--ink);overflow:hidden;height:100%;transition:transform .12s}
+.g a:hover{transform:translate(-2px,-2px)}
+.g a:active{transform:translate(2px,2px);box-shadow:3px 3px 0 var(--ink)}
+.g .art{flex:0 0 132px;display:flex;align-items:center;justify-content:center;border-right:4px solid var(--ink)}
+.g .art svg{width:112px;height:112px}
+.g .tx{padding:14px 14px 12px;display:flex;flex-direction:column}
+.g h3{font:400 24px/1.1 "Black Han Sans",sans-serif;margin:0 0 6px}
+.g p{margin:0 0 10px;font-size:15px;flex:1}
+.g .play{align-self:flex-start;font:400 18px "Black Han Sans",sans-serif;background:var(--accent);color:#fff;border:3px solid var(--ink);border-radius:12px;padding:4px 16px}
+.g .tag{font-size:13px;font-weight:700;opacity:.7;margin-bottom:4px}
+.rank{background:var(--paper);border:4px solid var(--ink);border-radius:20px;box-shadow:6px 6px 0 var(--ink);padding:16px;margin-top:28px}
+.tabs{display:flex;flex-wrap:wrap;margin:0 -4px 10px}
+.tabs button{margin:4px;font:400 17px "Black Han Sans",sans-serif;background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:999px;padding:6px 14px;min-height:44px;cursor:pointer;-webkit-appearance:none}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--gold)}
+#rsrc{font-size:13px;opacity:.75;margin:0 0 6px}
+.pw-list{max-width:520px}
+footer{text-align:center;font-size:13px;opacity:.75;padding:0 16px 30px}
 </style>
 </head>
 <body>
-<header>
-  <h1>Aya 과장 샤우팅 피하기</h1>
-  <div id="hud"><span id="time">0.0초</span><span id="lives">♥♥♥</span></div>
-</header>
-<div id="wrap"><div id="box">
-  <canvas id="cv" width="480" height="760"></canvas>
-  <div class="ov" id="start">
-    <h2>도망쳐, 일환최!</h2>
-    <p>Aya 과장의 샤우팅을 피해 최대한 오래 살아남으세요.</p>
-    <ol>
-      <li><b>1단계</b> ???</li>
-      <li><b>2단계</b> ???</li>
-      <li><b>3단계</b> ???</li>
-      <li><b>4단계</b> ???</li>
-      <li><b>5단계</b> ???</li>
-      <li><b>돌발</b> ???</li>
-    </ol>
-    <div class="ctl" id="ctl"></div>
-    <div class="row"><button id="go">시작하기</button><button id="showRank" class="sec">랭킹 보기</button></div>
+<section class="hero">
+  <div class="in">
+    <h1>비둘기 월드</h1>
+    <p>회사 근처 비둘기들의 사정은 생각보다 복잡해요. 게임을 골라 플레이하고, 게임마다 TOP 10에 이름을 남겨 보세요.</p>
   </div>
-  <div class="ov" id="over" hidden>
-    <h2>퇴근 실패…</h2>
-    <p id="res"></p>
-    <p id="best"></p>
-    <form id="reg" class="row"><input id="nm" maxlength="10" placeholder="이름 (10자)" autocomplete="nickname" aria-label="랭킹에 남길 이름"><button id="regBtn">랭킹 등록</button></form>
-    <div class="row"><button id="again" class="sec">다시 도망치기</button><button id="toRank" class="sec">랭킹 보기</button></div>
-  </div>
-  <div class="ov" id="rank" hidden>
-    <h2>생존 랭킹 TOP 10</h2>
-    <p class="small" id="rsrc"></p>
-    <ol id="rlist"></ol>
-    <div class="row"><button id="again2">다시 도망치기</button><button id="back" class="sec">처음으로</button></div>
-  </div>
-</div></div>
+  <svg class="city" viewBox="0 0 1000 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <g fill="#b9dcea"><rect x="0" y="40" width="90" height="110"/><rect x="80" y="10" width="110" height="140"/><rect x="200" y="60" width="80" height="90"/><rect x="290" y="20" width="120" height="130"/><rect x="420" y="50" width="90" height="100"/><rect x="520" y="0" width="100" height="150"/><rect x="630" y="45" width="110" height="105"/><rect x="750" y="15" width="90" height="135"/><rect x="850" y="55" width="150" height="95"/></g>
+    <rect x="0" y="128" width="1000" height="22" fill="#e9dcc3"/>
+    <g stroke="#1d1a14" stroke-width="2.5">
+      <g transform="translate(150 104)"><ellipse cx="0" cy="10" rx="18" ry="13" fill="#8d99ae"/><circle cx="13" cy="-4" r="8" fill="#8d99ae"/><path d="M20 -4l8 2-8 3z" fill="#ffb703"/><circle cx="15" cy="-6" r="1.5" fill="#1d1a14" stroke="none"/></g>
+      <g transform="translate(470 104)"><ellipse cx="0" cy="10" rx="18" ry="13" fill="#e9e4f5"/><circle cx="13" cy="-4" r="8" fill="#e9e4f5"/><path d="M20 -4l8 2-8 3z" fill="#ffb703"/><circle cx="15" cy="-6" r="1.5" fill="#1d1a14" stroke="none"/><path d="M7 -10l2-9 4 5 3-7 3 7 4-5 1 9z" fill="#ffd23f" stroke-width="1.5"/></g>
+      <g transform="translate(800 104) scale(-1 1)"><ellipse cx="0" cy="10" rx="18" ry="13" fill="#adb5bd"/><circle cx="13" cy="-4" r="8" fill="#adb5bd"/><path d="M20 -4l8 2-8 3z" fill="#ffb703"/><circle cx="15" cy="-6" r="1.5" fill="#1d1a14" stroke="none"/></g>
+    </g>
+  </svg>
+</section>
+<main>
+  <h2>게임 고르기</h2>
+  <div class="games" id="games"></div>
+  <section class="rank" id="rank">
+    <h2>게임별 TOP 10</h2>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <p id="rsrc">불러오는 중…</p>
+    <ol class="pw-list" id="rlist"></ol>
+  </section>
+</main>
+<footer>비둘기 월드 · 기록은 공용 랭킹에 저장돼요</footer>
+<script src="common.js"></script>
 <script>
-{
-const W=480,H=760;
-const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-const $=id=>document.getElementById(id);
-const touch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
-$('ctl').textContent=touch?'모바일: 화면을 드래그해서 비둘기를 움직여요':'PC: 방향키 또는 WASD로 이동 (마우스 드래그도 가능)';
+(function(){
+  var ART={
+    pigeon:'<svg viewBox="0 0 120 120"><rect width="120" height="120" fill="#ffd23f"/><text x="60" y="30" text-anchor="middle" font-size="15" font-weight="900" fill="#1d1a14">에이야..</text><text x="30" y="56" font-size="12" font-weight="900" fill="#3a0ca3">바쁘니..??</text><g stroke="#1d1a14" stroke-width="2.5"><ellipse cx="58" cy="92" rx="22" ry="16" fill="#8d99ae"/><circle cx="74" cy="74" r="10" fill="#8d99ae"/><ellipse cx="68" cy="84" rx="9" ry="7" fill="#4f9d8a" stroke="none"/><path d="M83 73l10 3-10 4z" fill="#ffb703"/></g><circle cx="77" cy="72" r="2" fill="#1d1a14"/><path d="M50 108l-3 8M62 108l3 8" stroke="#f77f00" stroke-width="3"/><ellipse cx="62" cy="62" rx="3" ry="5" fill="#4cc9f0"/></svg>',
+    bookcafe:'<svg viewBox="0 0 120 120"><rect width="120" height="120" fill="#f4c543"/><rect y="0" width="120" height="44" fill="#5e371f"/><g><rect x="6" y="6" width="12" height="32" fill="#c0392b"/><rect x="20" y="10" width="10" height="28" fill="#2e6fab"/><rect x="32" y="4" width="14" height="34" fill="#f2c14e"/><rect x="48" y="8" width="10" height="30" fill="#3d6b52"/><rect x="60" y="6" width="14" height="32" fill="#8e6c8a"/><rect x="76" y="10" width="12" height="28" fill="#e07a5f"/><rect x="90" y="4" width="10" height="34" fill="#264653"/><rect x="102" y="8" width="12" height="30" fill="#d9a05b"/></g><rect y="38" width="120" height="6" fill="#8a5330"/><g stroke="#2a1a10" stroke-width="3"><path d="M30 60h44l-5 40q-2 8-9 8H44q-7 0-9-8z" fill="#fff"/><path d="M72 70q14 0 12 13q-2 11-14 9" fill="none" stroke-width="4"/></g><ellipse cx="52" cy="61" rx="21" ry="5" fill="#e9c46a" stroke="#2a1a10" stroke-width="2.5"/><text x="96" y="100" font-size="30" font-weight="900" fill="#e2492f">?</text></svg>',
+    ring:'<svg viewBox="0 0 120 120"><defs><linearGradient id="rg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a3fb8"/><stop offset="1" stop-color="#ff8fab"/></linearGradient></defs><rect width="120" height="120" fill="url(#rg)"/><rect x="84" y="0" width="30" height="40" fill="#fdf6e3" stroke="#1d1a14" stroke-width="3"/><rect x="84" y="80" width="30" height="40" fill="#fdf6e3" stroke="#1d1a14" stroke-width="3"/><rect x="88" y="86" width="22" height="8" fill="#e63946"/><rect x="88" y="98" width="22" height="8" fill="#457b9d"/><rect x="88" y="24" width="22" height="8" fill="#2a9d8f"/><circle cx="99" cy="60" r="8" fill="none" stroke="#ffc93c" stroke-width="4"/><g stroke="#1d1a14" stroke-width="2.5"><ellipse cx="44" cy="66" rx="20" ry="15" fill="#e9e4f5"/><ellipse cx="40" cy="66" rx="12" ry="7" fill="#b7a9e0"/><circle cx="58" cy="52" r="9" fill="#e9e4f5"/><path d="M66 52l9 2-9 3z" fill="#ffb703"/><path d="M51 45l2-9 4 5 3-7 3 7 4-5 1 9z" fill="#ffd23f" stroke-width="1.5"/></g><circle cx="61" cy="50" r="2" fill="#1d1a14"/></svg>',
+    club:'<svg viewBox="0 0 120 120"><rect width="120" height="120" fill="#2a9d8f"/><rect x="8" y="64" width="50" height="46" rx="8" fill="#fff" stroke="#1d1a14" stroke-width="3"/><rect x="62" y="64" width="50" height="46" rx="8" fill="#fff" stroke="#1d1a14" stroke-width="3"/><path d="M16 84h34q-2 18-17 18T16 84z" fill="#ff9f1c" stroke="#1d1a14" stroke-width="2.5"/><path d="M74 72h20l6 6v24H74z" fill="#fff" stroke="#1d1a14" stroke-width="2.5"/><path d="M78 84h16M78 90h16" stroke="#4361ee" stroke-width="2.5"/><g stroke="#1d1a14" stroke-width="2.5"><ellipse cx="48" cy="40" rx="18" ry="13" fill="#e9e4f5"/><circle cx="62" cy="26" r="9" fill="#e9e4f5"/><path d="M70 26l9 2-9 3z" fill="#ffb703"/><path d="M55 19l2-9 4 5 3-7 3 7 4-5 1 9z" fill="#ffd23f" stroke-width="1.5"/></g><circle cx="65" cy="24" r="2" fill="#1d1a14"/><rect x="72" y="8" width="42" height="22" rx="10" fill="#fff" stroke="#1d1a14" stroke-width="2.5"/><text x="93" y="23" text-anchor="middle" font-size="10" font-weight="900" fill="#1d1a14">라면!</text></svg>'
+  };
+  var DESC={
+    pigeon:['피하기 · 생존','위에서 쏟아지는 Aya 과장의 샤우팅을 피해 일둘기가 최대한 오래 버텨요. 단계를 넘길 때마다 목숨 +1!'],
+    bookcafe:['퀴즈 · 10문제','시킨 대로 나올까요? 주문이 꼬이는 북카페에서 진짜로 나올 음료를 맞혀요.'],
+    ring:['원터치 · 날기','비둘기 인지가 잃어버린 반지를 찾아 서류 더미 사이를 날아가요. 톡 누르면 날개짓!'],
+    club:['운영 · 타이밍','인지가 만든 동아리에 일을 시켜 라면, 결과보고서, 수요처 모니터링, 엽떡을 대령해요.']
+  };
+  var h='';
+  PW.ORDER.forEach(function(id){
+    var g=PW.GAMES[id];
+    h+='<div class="g"><a href="'+g.url+'"><div class="art">'+ART[id]+'</div><div class="tx"><div class="tag">'+DESC[id][0]+'</div><h3>'+g.title+'</h3><p>'+DESC[id][1]+'</p><span class="play">플레이</span></div></a></div>';
+  });
+  document.getElementById('games').innerHTML=h;
 
-const dpr=Math.min(2,devicePixelRatio||1);
-cv.width=W*dpr;cv.height=H*dpr;ctx.scale(dpr,dpr);
-
-const LINES={1:'에이야..',2:'바쁘니..??',3:'에이야~결과보고서 내일까지 써서 내~',4:'Love win all....',5:'그리고 이거 파ㅏㄹ 보면서 본인서류랑 편집 형태가 뭐가 다른지 한번 보고 ㅋㅋㅋㅋㅋㅋㅋ앞으로 반영하도록'};
-const L3B='나 모르는 사람인데..??';
-const STAGE_AT=[0,15,30,50,70]; // 1단계 0초, 2단계 15초, 3단계 30초, 4단계 50초, 5단계 70초
-let best=0;try{best=+localStorage.getItem('aya-best')||0}catch(e){}
-
-let S; // game state
-function reset(){
-  S={t:0,run:true,lives:3,inv:0,stage:1,banner:2,
-     p:{x:W/2,y:H-90,r:13},b:[],aya:{x:W/2,shout:0,line:LINES[1]},
-     cd:{s1:0.6,s2:1,s3:2,s4:2.5,s5:0},ci:0,spin:0,alt:0,ev:9,warn:[],evMsg:'',evT:0,flash:0};
-}
-reset();S.run=false;
-
-// ---- input ----
-const keys={};
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys[e.key.toLowerCase()]=1;if(e.key.startsWith('Arrow')||e.key===' ')e.preventDefault()});
-addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
-let drag=null,target=null;
-function pos(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
-cv.addEventListener('pointerdown',e=>{const q=pos(e);drag={dx:S.p.x-q.x,dy:S.p.y-q.y};target={x:S.p.x,y:S.p.y};cv.setPointerCapture(e.pointerId)});
-cv.addEventListener('pointermove',e=>{if(!drag)return;const q=pos(e);target={x:q.x+drag.dx,y:q.y+drag.dy}});
-const end=()=>{drag=null;target=null};
-cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
-
-// ---- bullets ----
-function txt(text,x,y,vx,vy,size,color,extra){
-  ctx.font=`900 ${size}px "Noto Sans KR",sans-serif`;
-  const w=ctx.measureText(text).width;
-  S.b.push(Object.assign({text,x,y,vx,vy,size,color,w,h:size},extra||{}));
-}
-const mouth=()=>({x:S.aya.x,y:120});
-function shout(line){S.aya.shout=0.6;S.aya.line=line}
-
-function spawn(dt){
-  const t=S.t,st=S.stage,m=mouth();
-  // 1단계: 에이야.. 가 흩뿌려짐 (모든 단계에서 계속)
-  S.cd.s1-=dt;
-  if(S.cd.s1<=0){
-    const rate=st===1?Math.max(.35,.8-t*.03):st===2?.8:st===3?.95:.8;
-    S.cd.s1=rate;
-    const n=st===1&&t>10?2:1;
-    for(let i=0;i<n;i++)txt('에이야..',m.x,m.y,(Math.random()-.5)*220,170+Math.random()*90+t*1.5,18,'#1d1a14');
-    if(st===1)shout(LINES[1]);
+  var tabs=document.getElementById('tabs'),cur=null,seq=0;
+  tabs.innerHTML=PW.ORDER.map(function(id){return '<button role="tab" data-g="'+id+'" aria-selected="false">'+PW.GAMES[id].title+'</button>'}).join('');
+  function sel(id){
+    if(!PW.GAMES[id])id='pigeon';
+    cur=id;var my=++seq;
+    Array.prototype.forEach.call(tabs.querySelectorAll('button'),function(b){b.setAttribute('aria-selected',b.getAttribute('data-g')===id?'true':'false')});
+    document.getElementById('rsrc').textContent='불러오는 중…';
+    document.getElementById('rlist').innerHTML='';
+    PW.top(id).then(function(res){
+      if(my!==seq)return;
+      document.getElementById('rsrc').textContent=res.shared?'모두가 함께 보는 공용 TOP 10':res.note;
+      document.getElementById('rlist').innerHTML=PW.listHTML(id,res);
+    });
   }
-  // 2단계: 바쁘니..?? 가 좌우로 흔들리며 내려옴
-  if(st>=2){
-    S.cd.s2-=dt;
-    if(S.cd.s2<=0){
-      S.cd.s2=st===2?Math.max(.55,1-(t-15)*.025):1.4;
-      for(let i=0;i<2;i++)txt('바쁘니..??',m.x+(i?50:-50),m.y,(i?1:-1)*(40+Math.random()*60),140+Math.random()*50,18,'#3a0ca3',{sway:Math.random()*6,amp:120+Math.random()*80});
-      if(st===2)shout(LINES[2]);
-    }
+  tabs.addEventListener('click',function(e){var b=e.target.closest('button[data-g]');if(b)sel(b.getAttribute('data-g'))});
+  function fromHash(){
+    var m=/^#rank-(\w+)$/.exec(location.hash||'');
+    sel(m?m[1]:'pigeon');
+    if(m)document.getElementById('rank').scrollIntoView();
   }
-  // 3단계: 결과보고서 벽 / 나 모르는 사람인데 벽 (한 칸만 빈 단어 줄)
-  if(st>=3){
-    S.cd.s3-=dt;
-    if(S.cd.s3<=0){
-      S.cd.s3=st===3?Math.max(1.4,2.3-(t-30)*.04):2.6;
-      S.alt^=1;
-      const words=S.alt?['에이야~','결과보고서','내일까지','써서','내~']:['나','모르는','사람','인데..??'];
-      const slot=W/words.length,gap=Math.floor(Math.random()*words.length);
-      words.forEach((w,i)=>{if(i!==gap)txt(w,slot*i+slot/2,m.y+10,0,125+(t-30)*1.2,19,S.alt?'#c1121f':'#6a4c93',{box:1})});
-      shout(S.alt?LINES[3]:L3B);
-    }
-  }
-  // 돌발 상황: 단계와 상관없이 가끔 등장 (예고선 0.9초 뒤 발사)
-  S.cd.ev-=dt;
-  if(S.cd.ev<=0){
-    S.cd.ev=9+Math.random()*7;
-    if(Math.random()<.5){
-      S.evMsg='지도리치킨은 어떨까요???!?!?';
-      const ys=[Math.max(230,Math.min(H-60,S.p.y)),230+Math.random()*(H-300)];
-      ys.forEach((y,i)=>S.warn.push({k:'h',y,t:.9+i*.5,dir:Math.random()<.5?1:-1}));
-    }else{
-      S.evMsg='???: 저 오늘 못나올거 같아요';
-      const xs=[S.p.x,60+Math.random()*(W-120)];
-      xs.forEach((x,i)=>S.warn.push({k:'v',x,t:.9+i*.4}));
-    }
-    S.evT=2.4;
-  }
-  for(const w of S.warn){
-    w.t-=dt;
-    if(w.t<=0&&!w.done){w.done=1;
-      if(w.k==='h'){ctx.font='900 22px "Noto Sans KR",sans-serif';const tw=ctx.measureText('지도리치킨은 어떨까요???!?!?').width;
-        txt('지도리치킨은 어떨까요???!?!?',w.dir>0?-tw/2:W+tw/2,w.y,w.dir*(330+t*1.5),0,22,'#e85d04',{chick:1})}
-      else txt('???: 저 오늘 못나올거 같아요',w.x,H+20,0,-(260+t*1.2),16,'#495057',{box:1,vert:1});
-    }
-  }
-  S.warn=S.warn.filter(w=>!w.done);
-  // 4단계: Love win all.... 조준 부채꼴 + 하트
-  if(st>=4){
-    S.cd.s4-=dt;
-    if(S.cd.s4<=0){
-      S.cd.s4=st===4?Math.max(1.1,2-(t-50)*.02):3;
-      const chars=[...'Love win all'].filter(c=>c!==' ');
-      const base=Math.atan2(S.p.y-m.y,S.p.x-m.x),sp=200+(t-50)*1.5;
-      chars.forEach((c,i)=>{const a=base+(i-(chars.length-1)/2)*0.13;txt(c,m.x,m.y,Math.cos(a)*sp,Math.sin(a)*sp,22,'#d6336c')});
-      for(let k=0;k<8;k++){const a=Math.PI*(k/7);txt('♥',m.x,m.y,Math.cos(a)*130,Math.sin(a)*130+40,20,'#ff4d6d',{wob:Math.random()*6})}
-      if(st===4)shout(LINES[4]);
-    }
-  }
-  // 5단계(마지막): 대사 한 글자씩 회전 나선으로 발사 + ㅋ 폭탄
-  if(st>=5){
-    S.cd.s5-=dt;S.spin+=dt*1.6;
-    const chars=[...LINES[5]];
-    while(S.cd.s5<=0){
-      S.cd.s5+=Math.max(.045,.08-(t-70)*.0005);
-      const c=chars[S.ci%chars.length];S.ci++;
-      if(S.ci%chars.length===0)S.cd.s5+=.6;
-      if(c!==' '){
-        const a=Math.PI/2+Math.sin(S.spin)*1.2,sp=190+(t-70)*1.2;
-        txt(c,m.x,m.y,Math.cos(a)*sp,Math.sin(a)*sp,20,c==='ㅋ'?'#2b9348':'#1d1a14');
-      }
-      if(c==='ㅋ')for(let k=0;k<3;k++){const b=Math.random()*Math.PI;txt('ㅋ',m.x,m.y,Math.cos(b)*160,Math.sin(b)*160+60,18,'#2b9348')}
-    }
-    if(S.aya.shout<=0)shout(LINES[5]);
-  }
-}
-
-// ---- update ----
-function update(dt){
-  S.t+=dt;
-  const ns=S.t>=STAGE_AT[4]?5:S.t>=STAGE_AT[3]?4:S.t>=STAGE_AT[2]?3:S.t>=STAGE_AT[1]?2:1;
-  if(ns!==S.stage){S.stage=ns;S.banner=2.2;S.aya.line=LINES[ns]}
-  S.banner=Math.max(0,S.banner-dt);
-  S.aya.x=W/2+Math.sin(S.t*.9)*150+Math.sin(S.t*2.3)*30;
-  S.aya.shout=Math.max(0,S.aya.shout-dt);
-  // player
-  const p=S.p,spd=300;
-  let mx=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0);
-  let my=(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.w?1:0);
-  if(mx||my){const l=Math.hypot(mx,my);p.x+=mx/l*spd*dt;p.y+=my/l*spd*dt}
-  if(target){const k=Math.min(1,dt*18);p.x+=(target.x-p.x)*k;p.y+=(target.y-p.y)*k}
-  p.x=Math.max(20,Math.min(W-20,p.x));p.y=Math.max(200,Math.min(H-30,p.y));
-  spawn(dt);
-  S.inv=Math.max(0,S.inv-dt);S.flash=Math.max(0,S.flash-dt);
-  for(const b of S.b){
-    b.x+=b.vx*dt;b.y+=b.vy*dt;
-    if(b.wob!==undefined){b.wob+=dt*5;b.x+=Math.sin(b.wob)*60*dt;b.vy+=40*dt}
-    if(b.sway!==undefined){b.sway+=dt*3;b.x+=Math.cos(b.sway)*b.amp*dt;if(b.x<30||b.x>W-30)b.vx=-b.vx}
-    // 충돌: 글자 박스 vs 비둘기 원 (판정은 약간 관대하게)
-    if(!S.inv&&!b.dead){
-      const hw=b.w/2*.9,hh=b.h/2*.75;
-      const cx=Math.max(b.x-hw,Math.min(p.x,b.x+hw)),cy=Math.max(b.y-hh,Math.min(p.y,b.y+hh));
-      if(Math.hypot(p.x-cx,p.y-cy)<p.r){b.dead=1;hit()}
-    }
-  }
-  S.b=S.b.filter(b=>!b.dead&&b.y<H+40&&b.y>-60&&b.x>-420&&b.x<W+420);
-  S.evT=Math.max(0,S.evT-dt);
-}
-function hit(){
-  S.lives--;S.inv=1.5;S.flash=.25;
-  try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}
-  if(S.lives<=0)gameOver();
-}
-function gameOver(){
-  S.run=false;
-  const t=S.t;
-  if(t>best){best=t;try{localStorage.setItem('aya-best',t)}catch(e){}}
-  $('res').textContent=`일환최 비둘기는 ${t.toFixed(1)}초 동안 버텼다. (${S.stage}단계 도달)`;
-  $('best').textContent=`최고 기록 ${best.toFixed(1)}초`;
-  $('over').hidden=false;
-  lastRun={t,stage:S.stage};$('reg').hidden=false;$('regBtn').disabled=false;$('regBtn').textContent='랭킹 등록';
-}
-
-// ---- draw ----
-function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
-function drawBg(){
-  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#8fd3f4');g.addColorStop(.7,'#d8f1fb');
-  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-  // 빌딩 실루엣
-  ctx.fillStyle='#b9dcea';
-  [[0,330,70],[60,290,90],[150,350,60],[205,270,80],[290,320,70],[355,280,60],[410,340,70]].forEach(([x,y,w])=>{ctx.fillRect(x,y,w,H-y)});
-  ctx.fillStyle='#d8eef6';
-  for(let x=10;x<W;x+=26)for(let y=360;y<H-90;y+=30)ctx.fillRect(x,y,10,12);
-  // 광장 바닥
-  ctx.fillStyle='#e9dcc3';ctx.fillRect(0,H-70,W,70);
-  ctx.fillStyle='#d4c3a3';for(let x=0;x<W;x+=40)ctx.fillRect(x,H-70,2,70);
-  // 사무실 책상 띠 (Aya 자리)
-  ctx.fillStyle='#1d1a14';ctx.fillRect(0,150,W,8);
-}
-function drawAya(){
-  const a=S.aya,x=a.x,y=78,sh=a.shout>0;
-  ctx.save();ctx.translate(x,y);
-  if(sh){ctx.translate(Math.sin(S.t*60)*2,0)}
-  // 긴 머리 (뒤)
-  ctx.fillStyle='#3d2418';rr(-36,-24,72,82,26);ctx.fill();
-  // 몸 (블라우스 + 재킷)
-  ctx.fillStyle='#9d0208';rr(-34,32,68,44,14);ctx.fill();
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(-13,32);ctx.lineTo(0,56);ctx.lineTo(13,32);ctx.fill();
-  ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.arc(0,44,3,0,7);ctx.fill();
-  // 머리
-  ctx.fillStyle='#ffd7b5';ctx.beginPath();ctx.arc(0,0,29,0,7);ctx.fill();
-  // 앞머리
-  ctx.fillStyle='#3d2418';ctx.beginPath();ctx.arc(0,-4,31,Math.PI*1.02,Math.PI*1.98);ctx.fill();
-  ctx.beginPath();ctx.ellipse(-12,-14,16,9,.35,0,7);ctx.fill();
-  // 귀걸이
-  ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.arc(-29,10,3.5,0,7);ctx.arc(29,10,3.5,0,7);ctx.fill();
-  // 볼터치
-  ctx.fillStyle='rgba(255,105,140,.45)';ctx.beginPath();ctx.ellipse(-17,9,6,3.5,0,0,7);ctx.ellipse(17,9,6,3.5,0,0,7);ctx.fill();
-  // 눈 (속눈썹)
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(-12,0,6,4.5,0,0,7);ctx.ellipse(12,0,6,4.5,0,0,7);ctx.fill();
-  ctx.fillStyle='#1d1a14';ctx.beginPath();ctx.arc(-11,0.5,3,0,7);ctx.arc(11,0.5,3,0,7);ctx.fill();
-  ctx.strokeStyle='#1d1a14';ctx.lineWidth=2.5;
-  ctx.beginPath();ctx.moveTo(-19,-3);ctx.lineTo(-22,-6);ctx.moveTo(19,-3);ctx.lineTo(22,-6);ctx.stroke();
-  // 화난 눈썹
-  ctx.beginPath();ctx.moveTo(-21,-12);ctx.lineTo(-6,-8);ctx.moveTo(21,-12);ctx.lineTo(6,-8);ctx.stroke();
-  // 입
-  ctx.fillStyle='#d00000';
-  if(sh){ctx.beginPath();ctx.ellipse(0,16,9,9,0,0,7);ctx.fill()}else{ctx.fillRect(-7,14,14,3)}
-  ctx.restore();
-  // 명찰
-  ctx.font='900 13px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.fillStyle='#ffd23f';rr(x-30,y+80,60,20,6);ctx.fill();
-  ctx.fillStyle='#1d1a14';ctx.fillText('Aya 과장',x,y+90);
-  // 말풍선
-  if(sh){
-    let fs=15;ctx.font=`900 ${fs}px "Noto Sans KR",sans-serif`;
-    while(ctx.measureText(a.line).width>W-36&&fs>9){fs--;ctx.font=`900 ${fs}px "Noto Sans KR",sans-serif`}
-    const tw=ctx.measureText(a.line).width+22,bx=Math.max(6,Math.min(W-tw-6,x+36)),by=14;
-    ctx.fillStyle='#fff';ctx.strokeStyle='#1d1a14';ctx.lineWidth=3;rr(bx,by,tw,30,12);ctx.fill();ctx.stroke();
-    ctx.fillStyle='#1d1a14';ctx.textAlign='left';ctx.fillText(a.line,bx+11,by+16);
-  }
-}
-function drawPigeon(){
-  const p=S.p;if(S.inv&&Math.floor(S.inv*12)%2)return;
-  ctx.save();ctx.translate(p.x,p.y);
-  const bob=Math.sin(S.t*14)*1.5;
-  // 발
-  ctx.strokeStyle='#f77f00';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-5,14);ctx.lineTo(-7,22);ctx.moveTo(5,14);ctx.lineTo(7,22);ctx.stroke();
-  // 몸
-  ctx.fillStyle='#8d99ae';ctx.beginPath();ctx.ellipse(0,4,20,15,0,0,7);ctx.fill();
-  ctx.fillStyle='#6c7891';ctx.beginPath();ctx.ellipse(-6,6,12,8,-.3,0,7);ctx.fill();
-  // 목 (무지개빛)
-  ctx.fillStyle='#4f9d8a';ctx.beginPath();ctx.ellipse(9,-6+bob,9,8,0,0,7);ctx.fill();
-  ctx.fillStyle='#8e6bbf';ctx.beginPath();ctx.ellipse(11,-3+bob,6,4,0,0,7);ctx.fill();
-  // 머리
-  ctx.fillStyle='#8d99ae';ctx.beginPath();ctx.arc(13,-14+bob,8,0,7);ctx.fill();
-  ctx.fillStyle='#f77f00';ctx.beginPath();ctx.arc(16,-16+bob,2.6,0,7);ctx.fill();
-  ctx.fillStyle='#1d1a14';ctx.beginPath();ctx.arc(16,-16+bob,1.3,0,7);ctx.fill();
-  ctx.fillStyle='#ffb703';ctx.beginPath();ctx.moveTo(20,-14+bob);ctx.lineTo(27,-12+bob);ctx.lineTo(20,-10+bob);ctx.fill();
-  // 땀
-  if(S.stage>=3){ctx.fillStyle='#4cc9f0';ctx.beginPath();ctx.ellipse(-2,-16,2.5,4,0,0,7);ctx.fill()}
-  ctx.restore();
-  ctx.font='900 12px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.fillStyle='#1d1a14';ctx.fillText('일환최',p.x,p.y+32);
-}
-function drawBullets(){
-  ctx.textAlign='center';ctx.textBaseline='middle';
-  for(const b of S.b){
-    ctx.font=`900 ${b.size}px "Noto Sans KR",sans-serif`;
-    if(b.chick){ctx.fillStyle='#ffba08';ctx.strokeStyle='#1d1a14';ctx.lineWidth=3;rr(b.x-b.w/2-10,b.y-b.h/2-6,b.w+20,b.h+12,b.h);ctx.fill();ctx.stroke()}
-    else if(b.box){ctx.fillStyle='#fff';ctx.strokeStyle=b.color==='#495057'?'#495057':'#c1121f';ctx.lineWidth=2;rr(b.x-b.w/2-6,b.y-b.h/2-4,b.w+12,b.h+8,6);ctx.fill();ctx.stroke()}
-    else{ctx.lineWidth=4;ctx.strokeStyle='rgba(255,255,255,.9)';ctx.strokeText(b.text,b.x,b.y)}
-    ctx.fillStyle=b.color;ctx.fillText(b.text,b.x,b.y);
-  }
-}
-function drawWarn(){
-  const blink=.25+.25*Math.sin(S.t*30);
-  for(const w of S.warn){
-    ctx.fillStyle=`rgba(230,57,70,${blink})`;
-    if(w.k==='h')ctx.fillRect(0,w.y-18,W,36);else ctx.fillRect(w.x-110,200,220,H-200);
-  }
-  if(S.evT>0){
-    ctx.font='900 15px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-    const tw=150;
-    ctx.fillStyle='#e63946';rr(W/2-tw/2,170,tw,30,15);ctx.fill();
-    ctx.fillStyle='#fff';ctx.fillText('돌발 상황!',W/2,186);
-  }
-}
-function drawBanner(){
-  if(S.banner<=0)return;
-  const a=Math.min(1,S.banner*2);
-  ctx.globalAlpha=a;ctx.fillStyle='#1d1a14';ctx.fillRect(0,H/2-50,W,100);
-  ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.fillStyle='#ffd23f';ctx.font='400 40px "Black Han Sans",sans-serif';ctx.fillText(`${S.stage}단계`,W/2,H/2);
-  ctx.fillStyle='#fff';const bt=true?'':S.stage===3?'결과보고서 + 나 모르는 사람인데..??':S.stage===5?'마지막 공격! 파ㅏㄹ 보면서 ㅋㅋㅋㅋ':LINES[S.stage];ctx.font='900 17px "Noto Sans KR",sans-serif';ctx.fillText(bt,W/2,H/2+24);
-  ctx.globalAlpha=1;
-}
-function draw(){
-  drawBg();drawWarn();drawBullets();drawPigeon();drawAya();drawBanner();
-  if(S.flash>0){ctx.fillStyle=`rgba(230,57,70,${S.flash*1.6})`;ctx.fillRect(0,0,W,H)}
-  $('time').textContent=S.t.toFixed(1)+'초';
-  $('lives').textContent='♥'.repeat(Math.max(0,S.lives))+'♡'.repeat(3-Math.max(0,S.lives));
-}
-
-let last=0;
-function loop(ts){
-  const dt=Math.min(.033,(ts-last)/1000||0);last=ts;
-  if(S.run)update(dt);
-  draw();requestAnimationFrame(loop);
-}
-function start(){reset();$('start').hidden=true;$('over').hidden=true;$('rank').hidden=true;cv.focus?.()}
-$('go').addEventListener('click',start);
-$('again').addEventListener('click',start);
-$('again2').addEventListener('click',start);
-
-// ---- 랭킹: 구글 시트(Apps Script) 공용 랭킹, 연결 안 되면 이 기기 기록 ----
-// Apps Script 웹 앱 배포 후 받은 주소를 아래에 붙여 넣으세요.
-const RANK_URL='https://script.google.com/macros/s/AKfycbw_1-OGoWa6zAIeiwm3feaScYLVjflKImksttEGMvWAazlzdeiLZ1noSGeHj9MIntVtZA/exec';
-let lastRun=null,myKey=null,shareFail=false;
-const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function localRank(){try{return JSON.parse(localStorage.getItem('aya-rank')||'[]')}catch(e){return[]}}
-function saveLocal(r){const a=localRank();a.push(r);a.sort((x,y)=>y.time-x.time);try{localStorage.setItem('aya-rank',JSON.stringify(a.slice(0,10)))}catch(e){}}
-async function call(opts){
-  const c=new AbortController(),tm=setTimeout(()=>c.abort(),10000);
-  try{const r=await fetch(RANK_URL,{...opts,signal:c.signal,redirect:'follow'});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(tm)}
-}
-async function sharedTop(){const j=await call({method:'GET'});return j.top||[]}
-async function showRank(){
-  $('start').hidden=true;$('over').hidden=true;$('rank').hidden=false;
-  $('rlist').innerHTML='<li><b></b><span>불러오는 중…</span><span></span></li>';
-  let rows,shared=false;
-  if(RANK_URL){try{rows=await sharedTop();shared=true}catch(e){}}
-  if(!rows)rows=localRank();
-  $('rsrc').textContent=shared&&shareFail?'공용 랭킹이에요. 등록이 실패해서 내 기록은 이 기기에만 저장됐어요':shared?'모두가 함께 보는 공용 랭킹':'이 기기에 저장된 랭킹 (공용 랭킹에 연결하지 못했어요)';
-  const list=rows.slice(0,10);
-  $('rlist').innerHTML=list.length?list.map((r,i)=>`<li class="${(shared?r.key===myKey:r.key===myKey)?'me':''}"><b>${i+1}</b><span>${esc(r.name)}</span><span>${(+r.time).toFixed(1)}초 · ${esc(r.stage)}단계</span></li>`).join(''):'<li><b>-</b><span>아직 기록이 없어요</span><span></span></li>';
-}
-$('showRank').addEventListener('click',showRank);
-$('toRank').addEventListener('click',showRank);
-$('back').addEventListener('click',()=>{$('rank').hidden=true;$('start').hidden=false});
-try{$('nm').value=localStorage.getItem('aya-name')||''}catch(e){}
-$('reg').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const name=$('nm').value.trim().slice(0,10);
-  if(!name){$('nm').focus();return}
-  if(!lastRun)return;
-  try{localStorage.setItem('aya-name',name)}catch(e){}
-  $('regBtn').disabled=true;$('regBtn').textContent='등록 중…';
-  myKey=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-  const r={name,time:+lastRun.t.toFixed(1),stage:lastRun.stage,key:myKey};
-  saveLocal(r);shareFail=false;
-  if(RANK_URL){try{await call({method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(r)})}catch(err){shareFail=true}}
-  lastRun=null;
-  await showRank();
-});
-addEventListener('keydown',e=>{if(!S.run&&e.target.tagName!=='INPUT'&&e.target.tagName!=='BUTTON'&&(e.key==='Enter'||e.key===' '))start()});
-document.fonts?.ready.then(()=>{});
-requestAnimationFrame(loop);
-}
+  addEventListener('hashchange',fromHash);
+  fromHash();
+})();
 </script>
 </body>
 </html>
