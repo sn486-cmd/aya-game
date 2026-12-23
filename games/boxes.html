@@ -21,13 +21,13 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .ov[hidden]{display:none}
 .ov>*{flex:0 0 auto}
 .ov>:first-child{margin-top:auto}.ov>:last-child{margin-bottom:auto}
-.ov svg{width:min(62%,230px);height:auto}
+.ov svg{width:min(52%,200px);height:auto}
 .ov h2{font:400 27px/1.12 "Black Han Sans",sans-serif;margin:8px 0}
 .ov p{margin:0 0 8px;font-size:15px;max-width:25em}
 .call{background:#fff;border:3px solid var(--ink);border-radius:16px;padding:8px 14px;font-weight:900;font-size:16px;margin:0 0 10px;max-width:22em}
 .how{background:#ffe8c7;border-radius:12px;padding:8px 12px;font-size:14px;margin:0 0 12px;max-width:25em}
 button{font:400 21px "Black Han Sans",sans-serif;background:var(--accent);color:#fff;border:3px solid var(--ink);border-radius:14px;padding:8px 26px;min-height:48px;cursor:pointer;-webkit-appearance:none}
-@media (max-height:600px){.ov{padding:8px 12px}.ov svg{width:120px}.ov h2{font-size:22px;margin:4px 0}.ov p{font-size:14px;margin-bottom:5px}.call{font-size:15px;padding:5px 12px;margin-bottom:6px}.how{font-size:13px;padding:6px 10px;margin-bottom:8px}}
+@media (max-height:600px){.ov{padding:8px 12px}.ov svg{width:104px}.ov h2{font-size:22px;margin:4px 0}.ov p{font-size:14px;margin-bottom:5px}.call{font-size:15px;padding:5px 12px;margin-bottom:6px}.how{font-size:13px;padding:6px 10px;margin-bottom:8px}}
 </style>
 </head>
 <body>
@@ -57,10 +57,14 @@ const barSpeed=n=>Math.min(760,190+n*9);
 const dropLimit=n=>Math.max(1.6,5-n*.11);
 const fallTime=n=>Math.max(.2,.55-n*.012);
 
+// 딱 맞춤 콤보 보너스: 1콤보 +2, 2콤보 +3, 3콤보 +4, 4콤보부터 +5상자 (기록에만 더하고 난이도와 균형에는 영향 없음)
+const NEAR=8,bonusOf=c=>Math.min(5,c+1);
+const total=()=>S.boxes.length+S.bonus;
+
 let S,mode='menu',clock=0; // mode: menu, aim, fall, crash, over
 function reset(){
   S={boxes:[],cam:0,bar:{x:W/2,dir:Math.random()<.5?-1:1},left:dropLimit(0),max:dropLimit(0),
-     fall:null,bal:0,shown:0,perfect:0,combo:0,pops:[],crash:0,bits:null,shake:0,say:'',sayT:0,why:''};
+     fall:null,bal:0,shown:0,perfect:0,combo:0,maxCombo:0,bonus:0,pops:[],crash:0,bits:null,shake:0,say:'',sayT:0,why:''};
 }
 reset();
 
@@ -104,7 +108,8 @@ function land(){
     S.bits=[bit(f.x,f.to,Math.sign(d)*30,140,Math.sign(d)*2,n)];
     return crash();
   }
-  if(n&&Math.abs(d)<=6){d=0;S.combo++;S.perfect++}else S.combo=0;
+  const fit=n>0&&Math.abs(d)<=NEAR,had=S.combo;
+  if(fit)d=0;else S.combo=0;
   S.boxes.push(below+d);
   const b=balance(S.boxes);S.bal=b.r;
   if(Math.abs(b.r)>1){
@@ -115,18 +120,22 @@ function land(){
     return crash();
   }
   const c=S.boxes.length;
-  if(S.combo>0)pop(S.combo>1?'딱 맞춤 '+S.combo+'연속!':'딱 맞춤!','#ffd23f');
+  if(fit){
+    S.combo++;S.perfect++;S.maxCombo=Math.max(S.maxCombo,S.combo);
+    const plus=bonusOf(S.combo);S.bonus+=plus;
+    pop((S.combo>1?S.combo+'콤보! +':'딱 맞춤! +')+plus+'상자','#ffd23f');
+  }else if(had>1)pop('콤보 끊김','#fff');
   else if(Math.abs(b.r)>.72)pop('위태위태…','#ff8fa3');
   if(LINES[c]){S.say=LINES[c];S.sayT=2.6}
   try{if(navigator.vibrate)navigator.vibrate(S.combo?25:12)}catch(e){}
-  $('hud').textContent=c+'상자';
+  $('hud').textContent=total()+'상자';
   S.max=S.left=dropLimit(c);mode='aim';
 }
 // 1번 비둘기의 반응
 const LINES={5:'저기… 지금 뭐 하는 거예요?',12:'그거 언제까지 쌓을 거예요?',20:'찬둘기 씨, 내려와서 얘기해요!',30:'알았어요, 알았으니까 그만!',45:'천장 뚫리겠어요!!'};
 function bit(x,y,vx,vy,w,i){return {x:x,y:y+BH/2,vx:vx,vy:vy,w:w,a:0,i:i}}
 function crash(){
-  mode='crash';S.crash=0;S.shake=.5;S.score=S.boxes.length+(S.lost||0);
+  mode='crash';S.crash=0;S.shake=.5;S.score=S.boxes.length+(S.lost||0)+S.bonus;
   if(S.lost)S.score--; // 무너뜨린 마지막 상자는 빼고 셈
   try{if(navigator.vibrate)navigator.vibrate([80,40,160])}catch(e){}
 }
@@ -158,8 +167,8 @@ function finish(){
   const n=S.score;
   if(n>best){best=n;try{localStorage.setItem('boxes-best',best)}catch(e){}}
   $('hud').textContent=n+'상자';
-  const msg=S.why+' (최고 '+best+'상자)';
-  if(n>0)PW.gameOver({game:'boxes',score:n,detail:S.perfect?'딱 맞춤 '+S.perfect+'번':'',title:'와르르…',message:msg,onRestart:start});
+  const msg=S.why+(S.bonus?' 쌓은 상자 '+(n-S.bonus)+'개 + 콤보 보너스 '+S.bonus+'개!':'')+' (최고 '+best+'상자)';
+  if(n>0)PW.gameOver({game:'boxes',score:n,detail:S.perfect?'딱 맞춤 '+S.perfect+'번'+(S.maxCombo>1?' · '+S.maxCombo+'콤보':''):'',title:'와르르…',message:msg,onRestart:start});
   else menu(S.why);
 }
 
@@ -207,7 +216,7 @@ function drawBg(){
   const base=H-FLOOR+S.cam;
   for(let m=5;m<=S.boxes.length+12;m+=5){const y=base-m*BH;if(y<150||y>H)continue;
     ctx.strokeStyle='rgba(29,26,20,.3)';ctx.lineWidth=2;ctx.setLineDash([6,8]);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();ctx.setLineDash([]);
-    text(m+'상자',32,y-11,13,'rgba(29,26,20,.65)')}
+    text(m+'층',28,y-11,13,'rgba(29,26,20,.65)')}
 }
 function drawGround(){
   const y=H-FLOOR+S.cam;if(y>H+60)return;
@@ -240,7 +249,7 @@ function drawTop(){
   // 남은 시간
   const f=Math.max(0,S.left/S.max);
   ctx.fillStyle='#1d1a14';ctx.fillRect(0,0,W,50);
-  text('4,000박스 중 '+(S.boxes.length+1).toLocaleString()+'번째',14+92,18,15,'#fff');
+  text('4,000박스 중 '+total().toLocaleString()+'상자',14+92,18,15,'#fff');
   ctx.fillStyle='#4a453b';ctx.fillRect(0,38,W,12);ctx.fillStyle=f<.3?'#e63946':'#ffd23f';ctx.fillRect(0,38,W*f,12);
   // 균형계
   const cx=W-110,r=Math.max(-1,Math.min(1,S.shown)),bad=Math.abs(r);
@@ -260,10 +269,11 @@ function draw(){
   if(mode==='aim'||mode==='fall')drawBar();
   ctx.restore();
   if(S.sayT>0&&mode!=='over'){ // 1번 비둘기는 아래쪽에서 올려다보며 말함
-    const y=Math.min(H-30,H-FLOOR+S.cam-8);if(S.cam>60)bird(40,H-34,1.05,1,'#adb5bd','#868e96','');
-    bubble('1번: '+S.say,S.cam>60?74:20,S.cam>60?H-62:y-68);
+    const y=Math.min(H-30,H-FLOOR+S.cam-8);if(S.cam>60)bird(40,H-60,1.05,1,'#adb5bd','#868e96','');
+    bubble('1번: '+S.say,S.cam>60?74:20,S.cam>60?H-88:y-68);
   }
   S.pops.forEach(p=>{ctx.globalAlpha=Math.min(1,(1-p.t)*3);text(p.text,Math.max(100,Math.min(W-100,p.x)),p.y,28,p.color,6,big(28));ctx.globalAlpha=1});
+  if(S.combo>0&&(mode==='aim'||mode==='fall'))text(S.combo+'콤보 · 또 맞추면 +'+bonusOf(S.combo+1)+'상자',W/2,H-18,20,'#ffd23f',5,big(20));
   if(mode==='crash')text('와르르…!',W/2,210,54,'#fff',10,big(54));
   drawTop();
 }
@@ -276,7 +286,7 @@ function menu(why){
     (typeof why==='string'?'<p>'+why+' 한 상자도 못 쌓았어요!</p>':'<p>평화롭게 사무실에 앉아 있던 찬둘기. 갑자기 사무실로 전화가 옵니다.</p>')+
     '<div class="call">"1층인데요, 과자 4,000박스 도착했습니다."</div>'+
     '<p>찬둘기는 과자 상자를 최대한 높게 쌓아 1번 비둘기에게 시위를 하기로 했어요!</p>'+
-    '<div class="how">좌우로 움직이는 바에 상자가 매달려 있어요. '+(touch?'화면을 터치하면':'클릭하거나 스페이스바를 누르면')+' 떨어져요. 위쪽 시간이 다 되면 저절로 떨어지고, 균형을 잃거나 빗나가면 끝! 쌓을수록 빨라져요.</div>'+
+    '<div class="how">'+(touch?'화면을 터치하면':'클릭하거나 스페이스바를 누르면')+' 움직이는 바에서 상자가 떨어져요. 시간이 다 되면 저절로 떨어지고, 균형을 잃거나 빗나가면 끝!<br><b>딱 맞게 놓으면 +2상자!</b> 연속이면 최대 +5상자</div>'+
     '<button id="go" type="button">쌓으러 가기</button>';
   $('ov').hidden=false;$('ov').scrollTop=0;$('hud').textContent='0상자';
   $('go').addEventListener('click',start);
