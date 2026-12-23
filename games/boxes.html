@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>찬둘기의 위태위태 후원품 상자 쌓기 · 비둘기 월드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9a15b;--ink:#1d1a14;--paper:#fffaf0;--gold:#ffd23f;--accent:#e63946}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",-apple-system,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
+header{max-width:520px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;padding:8px 12px 6px;padding-top:calc(8px + env(safe-area-inset-top))}
+header a{color:var(--ink);font-weight:900;font-size:14px;text-decoration:none;border:2px solid var(--ink);border-radius:10px;padding:4px 8px;white-space:nowrap}
+h1{font:400 17px/1.1 "Black Han Sans",sans-serif;margin:0 8px;flex:1 1 auto;word-break:keep-all}
+#hud{font-weight:900;font-size:15px;white-space:nowrap}
+#box{position:relative;margin:0 auto;border:4px solid var(--ink);border-radius:18px;overflow:hidden;box-shadow:6px 6px 0 var(--ink);width:300px;height:475px;background:#cfeaf5}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.ov{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;padding:14px;text-align:center;background:var(--paper);overflow:auto;-webkit-overflow-scrolling:touch;word-break:keep-all}
+.ov[hidden]{display:none}
+.ov>*{flex:0 0 auto}
+.ov>:first-child{margin-top:auto}.ov>:last-child{margin-bottom:auto}
+.ov svg{width:min(62%,230px);height:auto}
+.ov h2{font:400 27px/1.12 "Black Han Sans",sans-serif;margin:8px 0}
+.ov p{margin:0 0 8px;font-size:15px;max-width:25em}
+.call{background:#fff;border:3px solid var(--ink);border-radius:16px;padding:8px 14px;font-weight:900;font-size:16px;margin:0 0 10px;max-width:22em}
+.how{background:#ffe8c7;border-radius:12px;padding:8px 12px;font-size:14px;margin:0 0 12px;max-width:25em}
+button{font:400 21px "Black Han Sans",sans-serif;background:var(--accent);color:#fff;border:3px solid var(--ink);border-radius:14px;padding:8px 26px;min-height:48px;cursor:pointer;-webkit-appearance:none}
+@media (max-height:600px){.ov{padding:8px 12px}.ov svg{width:120px}.ov h2{font-size:22px;margin:4px 0}.ov p{font-size:14px;margin-bottom:5px}.call{font-size:15px;padding:5px 12px;margin-bottom:6px}.how{font-size:13px;padding:6px 10px;margin-bottom:8px}}
+</style>
+</head>
+<body>
+<header>
+  <a href="../index.html">← 목록</a>
+  <h1>찬둘기의 위태위태 후원품 상자 쌓기</h1>
+  <div id="hud">0상자</div>
+</header>
+<div id="box">
+  <canvas id="cv" width="480" height="760"></canvas>
+  <div class="ov" id="ov"></div>
+</div>
+<script src="../common.js?v=4"></script>
+<script>
+(function(){ // { } 블록으로 감싸면 구형 사파리(iOS 16)가 안쪽 변수를 못 찾으니 꼭 함수로 감쌀 것
+const W=480,H=760,BW=112,BH=56,FLOOR=92; // FLOOR: 화면 아래에서 바닥까지
+const PALLET=150,BAR_Y=118,HANG=BAR_Y+34;  // 바 높이, 매달린 상자의 윗변
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const touch=('ontouchstart' in window)||(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
+const dpr=Math.min(2,window.devicePixelRatio||1);
+cv.width=W*dpr;cv.height=H*dpr;ctx.scale(dpr,dpr);
+let best=0;try{best=+localStorage.getItem('boxes-best')||0}catch(e){}
+
+// ---- 난이도: 쌓을수록 바가 빨라지고, 놓을 수 있는 시간과 떨어지는 시간이 짧아짐 ----
+const barSpeed=n=>Math.min(760,190+n*9);
+const dropLimit=n=>Math.max(1.6,5-n*.11);
+const fallTime=n=>Math.max(.2,.55-n*.012);
+
+let S,mode='menu',clock=0; // mode: menu, aim, fall, crash, over
+function reset(){
+  S={boxes:[],cam:0,bar:{x:W/2,dir:Math.random()<.5?-1:1},left:dropLimit(0),max:dropLimit(0),
+     fall:null,bal:0,shown:0,perfect:0,combo:0,pops:[],crash:0,bits:null,shake:0,say:'',sayT:0,why:''};
+}
+reset();
+
+// ---- 균형 ----
+// 각 층에서 "그 위에 있는 상자 전체의 무게중심"이 바로 아래 받침과 닿은 면 안에 있어야 함.
+// 가장 위험한 층의 쏠림을 -1~1로 돌려줌 (절댓값이 1을 넘으면 그 층부터 무너짐)
+function balance(boxes){
+  let sum=0,worst=0,at=-1;
+  for(let i=boxes.length-1;i>=0;i--){
+    sum+=boxes[i];
+    const com=sum/(boxes.length-i),below=i?boxes[i-1]:W/2,hw=(i?BW:PALLET)/2;
+    const lo=Math.max(below-hw,boxes[i]-BW/2),hi=Math.min(below+hw,boxes[i]+BW/2);
+    const r=(com-(lo+hi)/2)/Math.max(1,(hi-lo)/2);
+    if(Math.abs(r)>Math.abs(worst)){worst=r;at=i}
+  }
+  return {r:worst,at};
+}
+function pop(text,color){S.pops.push({text,x:S.boxes.length?S.boxes[S.boxes.length-1]:W/2,y:topY()-26,color,t:0})}
+const topY=()=>H-FLOOR-S.boxes.length*BH+S.cam; // 탑 꼭대기의 화면 y
+
+// ---- 조작 ----
+function drop(){
+  if(mode!=='aim')return;
+  const y=HANG,to=topY()-BH;
+  S.fall={x:S.bar.x,y0:y,y,to,t:0,d:fallTime(S.boxes.length)};
+  mode='fall';
+}
+cv.addEventListener('pointerdown',e=>{if(e.cancelable)e.preventDefault();drop()});
+cv.addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||e.repeat)return;
+  if((e.code==='Space'||e.key===' '||e.key==='Enter'||e.key==='ArrowDown')&&mode!=='menu'&&mode!=='over'){e.preventDefault();drop()}
+});
+
+// ---- 진행 ----
+function land(){
+  const f=S.fall,n=S.boxes.length,below=n?S.boxes[n-1]:W/2,hw=(n?BW:PALLET)/2;
+  let d=f.x-below;S.fall=null;
+  if(Math.abs(d)>=hw+BW/2-6){ // 아예 빗나감
+    S.why='상자를 엉뚱한 곳에 내려놨어요.';
+    S.bits=[bit(f.x,f.to,Math.sign(d)*30,140,Math.sign(d)*2,n)];
+    return crash();
+  }
+  if(n&&Math.abs(d)<=6){d=0;S.combo++;S.perfect++}else S.combo=0;
+  S.boxes.push(below+d);
+  const b=balance(S.boxes);S.bal=b.r;
+  if(Math.abs(b.r)>1){
+    S.why=b.at===n?'상자가 끝에 걸려서 미끄러졌어요.':'균형을 잃고 상자 탑이 무너졌어요.';
+    const s=Math.sign(b.r);
+    S.bits=S.boxes.slice(b.at).map((x,k)=>bit(x,H-FLOOR-(b.at+k+1)*BH+S.cam,s*(50+k*26),-40-k*8,s*(.8+k*.12),b.at+k));
+    S.boxes=S.boxes.slice(0,b.at);S.lost=S.bits.length;
+    return crash();
+  }
+  const c=S.boxes.length;
+  if(S.combo>0)pop(S.combo>1?'딱 맞춤 '+S.combo+'연속!':'딱 맞춤!','#ffd23f');
+  else if(Math.abs(b.r)>.72)pop('위태위태…','#ff8fa3');
+  if(LINES[c]){S.say=LINES[c];S.sayT=2.6}
+  try{if(navigator.vibrate)navigator.vibrate(S.combo?25:12)}catch(e){}
+  $('hud').textContent=c+'상자';
+  S.max=S.left=dropLimit(c);mode='aim';
+}
+// 1번 비둘기의 반응
+const LINES={5:'저기… 지금 뭐 하는 거예요?',12:'그거 언제까지 쌓을 거예요?',20:'찬둘기 씨, 내려와서 얘기해요!',30:'알았어요, 알았으니까 그만!',45:'천장 뚫리겠어요!!'};
+function bit(x,y,vx,vy,w,i){return {x:x,y:y+BH/2,vx:vx,vy:vy,w:w,a:0,i:i}}
+function crash(){
+  mode='crash';S.crash=0;S.shake=.5;S.score=S.boxes.length+(S.lost||0);
+  if(S.lost)S.score--; // 무너뜨린 마지막 상자는 빼고 셈
+  try{if(navigator.vibrate)navigator.vibrate([80,40,160])}catch(e){}
+}
+function update(dt){
+  clock+=dt;
+  if(mode==='menu')return;
+  const n=S.boxes.length;
+  S.pops.forEach(p=>{p.t+=dt;p.y-=36*dt});S.pops=S.pops.filter(p=>p.t<1);
+  S.sayT=Math.max(0,S.sayT-dt);S.shake=Math.max(0,S.shake-dt);
+  S.shown+=(S.bal-S.shown)*Math.min(1,dt*8);
+  if(mode==='aim'||mode==='fall'){
+    const target=Math.max(0,n*BH-250);S.cam+=(target-S.cam)*Math.min(1,dt*6);
+    const b=S.bar;b.x+=b.dir*barSpeed(n)*dt;
+    if(b.x>W-62){b.x=W-62;b.dir=-1}if(b.x<62){b.x=62;b.dir=1}
+  }
+  if(mode==='aim'){S.left-=dt;if(S.left<=0){S.left=0;drop()}}
+  else if(mode==='fall'){
+    const f=S.fall;f.t+=dt;f.to=topY()-BH;const k=Math.min(1,f.t/f.d);f.y=f.y0+(f.to-f.y0)*k*k;
+    if(k>=1)land();
+  }else if(mode==='crash'){
+    S.crash+=dt;
+    S.bits.forEach(o=>{o.vy+=1500*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.a+=o.w*dt;
+      const g=H-FLOOR+S.cam-BH/2;if(o.y>g){o.y=g;o.vy*=-.25;o.vx*=.6;o.w*=.5}});
+    if(S.crash>1.7)finish();
+  }
+}
+function finish(){
+  mode='over';
+  const n=S.score;
+  if(n>best){best=n;try{localStorage.setItem('boxes-best',best)}catch(e){}}
+  $('hud').textContent=n+'상자';
+  const msg=S.why+' (최고 '+best+'상자)';
+  if(n>0)PW.gameOver({game:'boxes',score:n,detail:S.perfect?'딱 맞춤 '+S.perfect+'번':'',title:'와르르…',message:msg,onRestart:start});
+  else menu(S.why);
+}
+
+// ---- 그리기 ----
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function text(s,x,y,size,color,line,font){
+  ctx.font=font||'900 '+size+'px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  if(line){ctx.lineWidth=line;ctx.lineJoin='round';ctx.strokeStyle='#1d1a14';ctx.strokeText(s,x,y)}
+  ctx.fillStyle=color;ctx.fillText(s,x,y);
+}
+const big=s=>'400 '+s+'px "Black Han Sans",sans-serif';
+const KRAFT=['#d9a066','#cf9558','#e0ab74'],SNACK=['#e63946','#457b9d','#2a9d8f','#8338ec','#f77f00'];
+function crate(x,y,a,i){ // (x,y)는 상자 중심
+  ctx.save();ctx.translate(x,y);if(a)ctx.rotate(a);
+  ctx.fillStyle=KRAFT[i%3];ctx.strokeStyle='#1d1a14';ctx.lineWidth=3;rr(-BW/2+1.5,-BH/2+1.5,BW-3,BH-3,4);ctx.fill();ctx.stroke();
+  ctx.fillStyle='rgba(255,250,220,.75)';ctx.fillRect(-BW/2+3,-7-BH/4,BW-6,8); // 테이프
+  ctx.fillStyle=SNACK[i%5];ctx.fillRect(-BW/2+9,4,24,15);text('과자',-BW/2+21,12,10,'#fff');
+  ctx.save();ctx.translate(16,7);ctx.rotate(-.08);ctx.strokeStyle='#c1121f';ctx.lineWidth=2.5;rr(-28,-14,56,28,4);ctx.stroke();text('폐기',0,1,21,'#c1121f',0,big(22));ctx.restore();
+  ctx.restore();
+}
+function bird(x,y,s,face,body,wing,label,flap){
+  ctx.save();ctx.translate(x,y);ctx.scale(s*face,s);ctx.strokeStyle='#1d1a14';ctx.lineWidth=2;
+  ctx.fillStyle=body;ctx.beginPath();ctx.ellipse(-2,6,17,12,0,0,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle=wing;ctx.beginPath();ctx.ellipse(-6,5+(flap||0),10,6,flap?-.4:0,0,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#4f9d8a';ctx.beginPath();ctx.ellipse(9,-2,7,7,0,0,7);ctx.fill();
+  ctx.fillStyle=body;ctx.beginPath();ctx.arc(11,-11,9,0,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#ffb703';ctx.beginPath();ctx.moveTo(19,-12);ctx.lineTo(27,-9);ctx.lineTo(19,-7);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(14,-13,3.2,0,7);ctx.fill();ctx.fillStyle='#1d1a14';ctx.beginPath();ctx.arc(14.8,-13,1.6,0,7);ctx.fill();
+  ctx.restore();
+  if(label){ctx.fillStyle='#fff';ctx.strokeStyle='#1d1a14';ctx.lineWidth=2;rr(x-24,y+22*s,48,19,6);ctx.fill();ctx.stroke();text(label,x,y+22*s+10,12,'#1d1a14')}
+}
+function mix(a,b,k){return 'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*k)).join(',')+')'}
+function drawBg(){
+  // 높이 올라갈수록 낮 → 노을 → 밤
+  const h=S.cam/BH,P=[[[207,234,245],[255,244,214]],[[255,176,133],[255,226,180]],[[38,34,98],[120,80,150]]];
+  const k=Math.min(1.999,h/22),i=Math.floor(k),t=k-i,g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,mix(P[i][0],P[i+1][0],t));g.addColorStop(1,mix(P[i][1],P[i+1][1],t));
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  if(h>26){ctx.fillStyle='rgba(255,255,255,'+Math.min(.9,(h-26)/14)+')';for(let s=0;s<26;s++){const y=((s*97+S.cam*.12)%H);ctx.fillRect((s*173)%W,y,3,3)}}
+  // 뒤쪽 건물 창문 (층마다 지나감)
+  const off=(S.cam*.5)%130;
+  ctx.fillStyle='rgba(255,255,255,.28)';
+  if(h<34)for(let y=-130+off;y<H;y+=130)[36,372].forEach(x=>ctx.fillRect(x,y,72,84));
+  // 높이 눈금
+  const base=H-FLOOR+S.cam;
+  for(let m=5;m<=S.boxes.length+12;m+=5){const y=base-m*BH;if(y<150||y>H)continue;
+    ctx.strokeStyle='rgba(29,26,20,.3)';ctx.lineWidth=2;ctx.setLineDash([6,8]);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();ctx.setLineDash([]);
+    text(m+'상자',32,y-11,13,'rgba(29,26,20,.65)')}
+}
+function drawGround(){
+  const y=H-FLOOR+S.cam;if(y>H+60)return;
+  ctx.fillStyle='#b08968';ctx.fillRect(0,y+16,W,H);ctx.fillStyle='#8d6b4f';ctx.fillRect(0,y+16,W,5);
+  // 받침대
+  ctx.fillStyle='#8a5330';ctx.strokeStyle='#1d1a14';ctx.lineWidth=2.5;
+  rr(W/2-PALLET/2,y,PALLET,7,2);ctx.fill();ctx.stroke();[-1,0,1].forEach(k=>{ctx.fillRect(W/2+k*58-9,y+7,18,9);ctx.strokeRect(W/2+k*58-9,y+7,18,9)});
+  bird(74,y-8,1.15,1,'#adb5bd','#868e96','1번');
+}
+function drawTower(){
+  const base=H-FLOOR+S.cam,wob=mode==='crash'?0:Math.max(0,Math.abs(S.shown)-.45)*.05;
+  S.boxes.forEach((x,i)=>{const y=base-(i+.5)*BH;if(y<-BH||y>H+BH)return;crate(x,y,wob?Math.sin(clock*9+i*.7)*wob:0,i)});
+  if(S.bits)S.bits.forEach(o=>crate(o.x,o.y,o.a,o.i));
+}
+function drawBar(){
+  const b=S.bar,n=S.boxes.length;
+  ctx.strokeStyle='#1d1a14';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(0,BAR_Y);ctx.lineTo(W,BAR_Y);ctx.stroke();
+  ctx.strokeStyle='#ffd23f';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,BAR_Y);ctx.lineTo(W,BAR_Y);ctx.stroke();
+  const x=mode==='fall'&&S.fall?S.fall.x:b.x;
+  bird(b.x-2,BAR_Y-26,1.15,b.dir,'#f1e3d3','#d4b895','',Math.sin(clock*18)*4);
+  ctx.fillStyle='#e63946';ctx.strokeStyle='#1d1a14';ctx.lineWidth=2.5;rr(b.x-BW/2-4,BAR_Y-8,BW+8,16,6);ctx.fill();ctx.stroke(); // 움직이는 바
+  if(mode==='aim'){
+    ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x-34,BAR_Y+8);ctx.lineTo(x-34,HANG);ctx.moveTo(x+34,BAR_Y+8);ctx.lineTo(x+34,HANG);ctx.stroke();
+    crate(x,HANG+BH/2,0,n);
+    // 떨어질 자리 안내 (처음 몇 상자만)
+    if(n<6){ctx.strokeStyle='rgba(230,57,70,'+(.6-n*.08)+')';ctx.lineWidth=2;ctx.setLineDash([5,7]);ctx.beginPath();[-1,1].forEach(k=>{ctx.moveTo(x+k*BW/2,HANG+BH+4);ctx.lineTo(x+k*BW/2,topY())});ctx.stroke();ctx.setLineDash([])}
+  }else if(mode==='fall'&&S.fall)crate(x,S.fall.y+BH/2,0,n);
+}
+function drawTop(){
+  // 남은 시간
+  const f=Math.max(0,S.left/S.max);
+  ctx.fillStyle='#1d1a14';ctx.fillRect(0,0,W,50);
+  text('4,000박스 중 '+(S.boxes.length+1).toLocaleString()+'번째',14+92,18,15,'#fff');
+  ctx.fillStyle='#4a453b';ctx.fillRect(0,38,W,12);ctx.fillStyle=f<.3?'#e63946':'#ffd23f';ctx.fillRect(0,38,W*f,12);
+  // 균형계
+  const cx=W-110,r=Math.max(-1,Math.min(1,S.shown)),bad=Math.abs(r);
+  text('균형',cx-86,18,14,'#fff');
+  const g=ctx.createLinearGradient(cx-62,0,cx+62,0);g.addColorStop(0,'#e63946');g.addColorStop(.3,'#ffd23f');g.addColorStop(.5,'#52b788');g.addColorStop(.7,'#ffd23f');g.addColorStop(1,'#e63946');
+  ctx.fillStyle=g;rr(cx-62,12,124,12,6);ctx.fill();
+  const nx=cx+r*58+(bad>.6?Math.sin(clock*30)*2:0);ctx.fillStyle='#fff';ctx.strokeStyle='#1d1a14';ctx.lineWidth=2;ctx.beginPath();ctx.arc(nx,18,8,0,7);ctx.fill();ctx.stroke();
+}
+function bubble(s,x,y){
+  ctx.font='900 16px "Noto Sans KR",sans-serif';const w=ctx.measureText(s).width+24;x=Math.max(6,Math.min(W-w-6,x));
+  ctx.fillStyle='#fff';ctx.strokeStyle='#1d1a14';ctx.lineWidth=2.5;rr(x,y,w,34,12);ctx.fill();ctx.stroke();text(s,x+w/2,y+18,16,'#1d1a14');
+}
+function draw(){
+  ctx.save();
+  if(S.shake>0)ctx.translate(Math.sin(clock*70)*S.shake*12,0);
+  drawBg();drawGround();drawTower();
+  if(mode==='aim'||mode==='fall')drawBar();
+  ctx.restore();
+  if(S.sayT>0&&mode!=='over'){ // 1번 비둘기는 아래쪽에서 올려다보며 말함
+    const y=Math.min(H-30,H-FLOOR+S.cam-8);if(S.cam>60)bird(40,H-34,1.05,1,'#adb5bd','#868e96','');
+    bubble('1번: '+S.say,S.cam>60?74:20,S.cam>60?H-62:y-68);
+  }
+  S.pops.forEach(p=>{ctx.globalAlpha=Math.min(1,(1-p.t)*3);text(p.text,Math.max(100,Math.min(W-100,p.x)),p.y,28,p.color,6,big(28));ctx.globalAlpha=1});
+  if(mode==='crash')text('와르르…!',W/2,210,54,'#fff',10,big(54));
+  drawTop();
+}
+
+// ---- 시작 화면 ----
+const OFFICE='<svg viewBox="0 0 240 140" aria-hidden="true"><rect width="240" height="140" rx="12" fill="#cfeaf5"/><g stroke="#1d1a14" stroke-width="3"><rect x="14" y="12" width="62" height="44" fill="#fff"/><path d="M45 12v44M14 34h62"/><rect x="0" y="104" width="240" height="36" fill="#b08968"/><ellipse cx="112" cy="86" rx="30" ry="20" fill="#f1e3d3"/><ellipse cx="104" cy="86" rx="17" ry="10" fill="#d4b895"/><circle cx="134" cy="56" r="16" fill="#f1e3d3"/><path d="M149 54l14 5-14 4z" fill="#ffb703"/></g><circle cx="139" cy="52" r="5" fill="#fff"/><circle cx="140" cy="52" r="2.6" fill="#1d1a14"/><g stroke="#1d1a14" stroke-width="3"><path d="M182 86h40v18h-40z" fill="#e63946"/><path d="M176 82q26-20 52 0l-4 8q-22-12-44 0z" fill="#e63946"/><path d="M182 60l-7-12M202 56V40M222 60l7-12" stroke-linecap="round"/></g></svg>';
+function menu(why){
+  mode='menu';reset();
+  $('ov').innerHTML=OFFICE+'<h2>'+(typeof why==='string'?'와르르…':'찬둘기의 위태위태<br>후원품 상자 쌓기')+'</h2>'+
+    (typeof why==='string'?'<p>'+why+' 한 상자도 못 쌓았어요!</p>':'<p>평화롭게 사무실에 앉아 있던 찬둘기. 갑자기 사무실로 전화가 옵니다.</p>')+
+    '<div class="call">"1층인데요, 과자 4,000박스 도착했습니다."</div>'+
+    '<p>찬둘기는 과자 상자를 최대한 높게 쌓아 1번 비둘기에게 시위를 하기로 했어요!</p>'+
+    '<div class="how">좌우로 움직이는 바에 상자가 매달려 있어요. '+(touch?'화면을 터치하면':'클릭하거나 스페이스바를 누르면')+' 떨어져요. 위쪽 시간이 다 되면 저절로 떨어지고, 균형을 잃거나 빗나가면 끝! 쌓을수록 빨라져요.</div>'+
+    '<button id="go" type="button">쌓으러 가기</button>';
+  $('ov').hidden=false;$('ov').scrollTop=0;$('hud').textContent='0상자';
+  $('go').addEventListener('click',start);
+}
+function start(){reset();$('ov').hidden=true;$('hud').textContent='0상자';mode='aim'}
+
+let last=0;
+function loop(ts){
+  const dt=Math.min(.033,(ts-last)/1000||0);last=ts;
+  update(dt);draw();requestAnimationFrame(loop);
+}
+function fit(){
+  const hd=document.querySelector('header').offsetHeight;
+  const aw=Math.min(window.innerWidth-24,520),ah=window.innerHeight-hd-18;
+  let w=aw,h=w*H/W;if(h>ah){h=ah;w=h*W/H}
+  const b=$('box');b.style.width=Math.floor(w)+'px';b.style.height=Math.floor(h)+'px';
+}
+menu();
+fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
