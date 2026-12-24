@@ -48,7 +48,7 @@ button.up:disabled{background:#cfd8d3;color:#56615b}
   <div class="ov" id="ov"></div>
 </div>
 <div id="shop"><button id="up" type="button" disabled>도구 업그레이드</button></div>
-<script src="../common.js?v=6"></script>
+<script src="../common.js?v=7"></script>
 <script>
 (function(){ // { } 블록으로 감싸면 구형 사파리(iOS 16)가 안쪽 변수를 못 찾으니 꼭 함수로 감쌀 것
 const W=480,H=640,FLOOR=432;
@@ -389,8 +389,9 @@ function draw(){
 
 let last=0;
 function loop(ts){
+  requestAnimationFrame(loop); // 먼저 예약해서, 한 프레임에 오류가 나도 게임이 멈추지 않게
   const dt=Math.min(.033,(ts-last)/1000||0);last=ts;
-  update(dt);draw();requestAnimationFrame(loop);
+  update(dt);ctx.setTransform(dpr,0,0,dpr,0,0);draw();
 }
 function fit(){
   const hd=document.querySelector('header').offsetHeight+$('shop').offsetHeight+16;

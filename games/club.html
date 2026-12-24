@@ -129,7 +129,7 @@ h1{font:400 22px/1.05 "Black Han Sans",sans-serif;margin:0 10px;flex:1 1 auto;co
   <p id="endInfo"></p>
   <button class="go" id="endGo" type="button">기록 남기기</button>
 </div>
-<script src="../common.js?v=6"></script>
+<script src="../common.js?v=7"></script>
 <script>
 (function(){ // { } 블록으로 감싸면 구형 사파리(iOS 16)가 안쪽 변수를 못 찾으니 꼭 함수로 감쌀 것
 const $=id=>document.getElementById(id);
@@ -315,9 +315,9 @@ function render(){
   });
 }
 function loop(ts){
+  raf=requestAnimationFrame(loop); // 먼저 예약해서, 한 프레임에 오류가 나도 게임이 멈추지 않게
   const dt=Math.min(0.05,(ts-last)/1000||0);last=ts;
   if(running){update(dt);if(running)render()}
-  raf=requestAnimationFrame(loop);
 }
 function finish(){
   running=false;render();
@@ -342,7 +342,7 @@ function start(){
 $('clubs').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)tapClub(+b.getAttribute('data-i'))});
 $('go').addEventListener('click',start);
 $('endBird').innerHTML=rageBird();
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const n='123456'.indexOf(e.key);if(n>=0&&running)tapClub(n)});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(running&&!e.repeat&&/^[1-6]$/.test(e.key))tapClub(e.key-1)});
 newGame();buildClubs();buildReqs();hud();$('inji').innerHTML=inji();render();
 raf=requestAnimationFrame(loop);
 })();
