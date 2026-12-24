@@ -77,6 +77,7 @@ const TOOLS=[ // pow: 한 번에 부수는 양, cost: 업그레이드에 드는 
   {name:'포크레인',pow:17,cost:1400},{name:'불도저',pow:25,cost:2200},{name:'철거 크레인',pow:36,cost:3200}
 ];
 const HIT_GAP=.085; // 너무 빠른 연타(자동 클릭)는 무시
+const DIG_TIME=.1,DIG_TIME_MAX=10; // 숟가락으로 한 번 팔 때마다 늘어나는 시간(초), 스테이지 제한 시간보다 최대 몇 초까지 늘어나는지
 const LATE=.13;     // 고개를 막 돌린 순간의 클릭은 봐줌
 
 // ---- 감시: 스테이지가 오를수록 더 자주 돌아보고, 돌발 질문도 늘어남 ----
@@ -115,6 +116,10 @@ function hit(){
   if(watching())return;
   const p=Math.min(S.hp,TOOLS[S.tool].pow);
   S.hp-=p;S.pts+=p;S.score+=p;S.swing=.14;S.hits++;
+  if(S.tool===0){
+    S.time=Math.max(S.time,Math.min(STAGES[S.stage].time+DIG_TIME_MAX,S.time+DIG_TIME));S.max=Math.max(S.max,S.time);
+    if(S.hits%5===0)pop('+'+(DIG_TIME*5).toFixed(1)+'초',W-40,122,'#7ae582',22);
+  }
   const c=STAGES[S.stage],gone=Math.floor((1-S.hp/c.hp)*56+1e-6);
   while(S.gone<gone){
     const b=S.order[S.gone++],x=BX+b.x*BW+BW/2,y=BY+b.y*BH+BH/2;
@@ -203,7 +208,7 @@ function overlay(html,cls){const o=$('ov');o.className='ov'+(cls?' '+cls:'');o.i
 function menu(){
   mode='menu';newRun();shop();
   overlay(PIC.start+'<h2>장둘기의 꿈</h2><p>장둘기는 오랜 소원이 있어요! 그건 바로 <b>복지관 무너뜨리기!</b> 1번 비둘기와 2번 비둘기에게 걸리지 않고 복지관을 무사히 무너뜨려 봐요.</p>'+
-    '<div class="how">'+(touch?'화면을 연타하면':'클릭이나 스페이스바를 연타하면')+' 벽을 부숴요. 1번, 2번 비둘기가 <b>쳐다볼 때는 멈추세요!</b> 부술 때 들키면 라이프가 줄고, 0이 되면 실직해요. 포인트를 모아 숟가락에서 중장비까지 업그레이드하세요.</div>'+
+    '<div class="how">'+(touch?'화면을 연타하면':'클릭이나 스페이스바를 연타하면')+' 벽을 부숴요. 1번, 2번 비둘기가 <b>쳐다볼 때는 멈추세요!</b> 부술 때 들키면 라이프가 줄고, 0이 되면 실직해요. 포인트를 모아 숟가락에서 중장비까지 업그레이드하세요. 숟가락으로 팔 때는 시간이 조금씩 늘어나요.</div>'+
     '<button id="go" type="button">숟가락 들기</button>');
   $('go').addEventListener('click',()=>{newRun();play()});
 }
@@ -356,7 +361,7 @@ function drawTop(){
   text((S.stage+1)+'/7 '+c.name,14,22,18,'#fff',0,'left');
   text('♥'+(S.lives>5?'×'+S.lives:'♥'.repeat(Math.max(0,S.lives-1))),W/2+22,22,19,'#ff4d6d');
   if(S.lives<=0){ctx.fillStyle='#1d1a14';ctx.fillRect(W/2-20,8,90,30)}
-  text(Math.ceil(S.time)+'초',W-14,22,20,f<.25?'#ff6b6b':'#ffd23f',0,'right');
+  text(Math.ceil(S.time)+'초',W-14,22,20,S.tool===0&&S.swing>0?'#7ae582':f<.25?'#ff6b6b':'#ffd23f',0,'right');
   ctx.fillStyle='#4a453b';ctx.fillRect(0,44,W,14);ctx.fillStyle=f<.25?'#e63946':'#ffd23f';ctx.fillRect(0,44,W*f,14);
   // 복지관 미니 지도: 아래층부터 무너져 내림
   const x=14,h=22,base=94+7*h;
