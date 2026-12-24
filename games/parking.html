@@ -493,7 +493,7 @@ function drawChaser(a,c){
     ctx.fillStyle='#3d2418';rr(-11,-15,22,25,9);ctx.fill();ctx.stroke();
     ctx.fillStyle='#9d0208';rr(-9,3,18,13,5);ctx.fill();ctx.stroke();
     ctx.fillStyle='#ffd7b5';ctx.beginPath();ctx.arc(0,-4,8,0,7);ctx.fill();
-    ctx.fillStyle='#3d2418';ctx.beginPath();ctx.arc(0,-6,8.5,Math.PI,0);ctx.fill();
+    ctx.fillStyle='#3d2418';ctx.beginPath();ctx.arc(0,-5,9,Math.PI,0);ctx.quadraticCurveTo(8,-9,2,-10.5);ctx.quadraticCurveTo(-7,-9.5,-9,-5);ctx.fill(); // 이마가 보이는 머리
     ctx.fillStyle='#1d1a14';ctx.fillRect(-4,-5,2,2.5);ctx.fillRect(2,-5,2,2.5);
     ctx.fillStyle='#d00000';ctx.beginPath();ctx.arc(0,1,2.8,0,7);ctx.fill();
     ctx.fillStyle='#fff';ctx.fillRect(9,2,9,12);ctx.strokeRect(9,2,9,12);
