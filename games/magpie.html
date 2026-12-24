@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>까치와의 전쟁 · 비둘기 월드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#5b1a1a;--ink:#1d1a14;--paper:#fffaf0;--gold:#ffd23f;--accent:#e63946}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",-apple-system,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
+header{max-width:520px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;padding:8px 12px 6px;padding-top:calc(8px + env(safe-area-inset-top))}
+header a{color:#fff;font-weight:900;font-size:14px;text-decoration:none;border:2px solid #fff;border-radius:10px;padding:4px 8px;white-space:nowrap}
+h1{font:400 22px/1.05 "Black Han Sans",sans-serif;margin:0 10px;flex:1 1 auto;color:#fff;white-space:nowrap}
+#hud{font-weight:900;font-size:15px;color:#fff;white-space:nowrap}
+#box{position:relative;margin:0 auto;border:4px solid var(--ink);border-radius:18px;overflow:hidden;box-shadow:6px 6px 0 var(--ink);width:300px;height:475px;background:#e8dcc4}
+canvas{display:block;touch-action:none}
+#cv{width:100%;height:100%}
+.ov{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;padding:12px;text-align:center;background:var(--paper);overflow:auto;-webkit-overflow-scrolling:touch;word-break:keep-all}
+.ov[hidden],#pick[hidden]{display:none}
+.ov.bad{background:#dcdfe6}.ov.win{background:#ffe8a3}
+.ov>*{flex:0 0 auto}
+.ov>:first-child{margin-top:auto}.ov>:last-child{margin-bottom:auto}
+.ov img{width:56%;max-width:230px;height:auto;border:3px solid var(--ink);border-radius:8px;margin-bottom:8px}
+.ov canvas{width:240px;height:170px;border:3px solid var(--ink);border-radius:14px}
+.ov h2{font:400 28px/1.12 "Black Han Sans",sans-serif;margin:8px 0 6px}
+.ov p{margin:0 0 8px;font-size:15px;line-height:1.45;max-width:25em}
+.call{background:#fff;border:3px solid var(--ink);border-radius:16px;padding:7px 14px;font-weight:900;font-size:16px;margin:0 0 9px;max-width:22em}
+.how{background:#f3e3c3;border-radius:12px;padding:7px 12px;font-size:14px;line-height:1.45;margin:0 0 10px;max-width:26em}
+.how b{color:#c1121f}
+button{font:400 21px "Black Han Sans",sans-serif;background:var(--accent);color:#fff;border:3px solid var(--ink);border-radius:14px;padding:8px 26px;min-height:48px;cursor:pointer;-webkit-appearance:none;touch-action:manipulation}
+#pick{position:absolute;left:0;right:0;bottom:0;padding:10px;background:var(--paper);border-top:4px solid var(--ink);word-break:keep-all}
+#pick.aya{background:#ffd6da}#pick.eagle{background:#e4edf7}
+#say{font-weight:900;font-size:16px;line-height:1.35;text-align:center;min-height:2.7em;display:flex;align-items:center;justify-content:center}
+#bar{height:10px;border:2px solid var(--ink);border-radius:6px;background:#fff;overflow:hidden;margin:6px 0 2px}
+#bar i{display:block;height:100%;width:100%;background:#2a9d8f;transform-origin:0 50%}
+#bar.low i{background:var(--accent)}
+#opts button{display:block;width:100%;margin-top:7px;padding:6px 10px;min-height:48px;font:700 15px/1.3 "Noto Sans KR",sans-serif;background:#fff;color:var(--ink)}
+#opts.doc button{margin-top:4px;min-height:42px;text-align:left;font-size:14px;border-width:2px;border-radius:8px}
+#opts button.ok{background:#b7efc5}#opts button.no{background:#ffb3b8}
+@media (max-height:640px){.ov img{width:46%}}
+@media (max-height:600px){.ov{padding:8px 12px}.ov img{width:34%}.ov canvas{width:176px;height:125px}.ov h2{font-size:23px;margin:4px 0}.ov p{font-size:14px;margin-bottom:5px}.call{font-size:14px;padding:4px 12px;margin-bottom:5px}.how{font-size:13px;padding:5px 10px;margin-bottom:7px}#pick{padding:6px 8px}#say{font-size:14px}#opts button{min-height:42px;margin-top:5px;font-size:14px;padding:4px 8px}#opts.doc button{min-height:36px;font-size:13px;margin-top:3px}}
+</style>
+</head>
+<body>
+<header>
+  <a href="../index.html">← 목록</a>
+  <h1>까치와의 전쟁</h1>
+  <div id="hud">0점</div>
+</header>
+<div id="box">
+  <canvas id="cv" width="480" height="760"></canvas>
+  <div id="pick" hidden><div id="say"></div><div id="bar"><i></i></div><div id="opts"></div></div>
+  <div class="ov" id="ov"></div>
+</div>
+<script src="../common.js?v=6"></script>
+<script>
+(function(){ // { } 블록으로 감싸면 구형 사파리(iOS 16)가 안쪽 변수를 못 찾으니 꼭 함수로 감쌀 것
+const W=480,H=760,DESK=400,PX=240,PY=560; // DESK: 책상 윗선, PX/PY: 전화기 가운데
+const cv=document.getElementById('cv');let ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const dpr=Math.min(2,window.devicePixelRatio||1);
+cv.width=W*dpr;cv.height=H*dpr;ctx.scale(dpr,dpr);
+let best=0;try{best=+localStorage.getItem('magpie-best')||0}catch(e){}
+const rand=n=>Math.floor(Math.random()*n);
+const any=a=>a[rand(a.length)];
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=rand(i+1),t=a[i];a[i]=a[j];a[j]=t}return a}
+function ro(w){const c=w.charCodeAt(w.length-1)-0xAC00,k=c%28;return w+(k&&k!==8?'으로':'로')} // 강서구로, 고성으로
+
+// ---- 까치 6단계 ----
+// goal: 까치 책상에 쌓아야 하는 의뢰서, grab: 까치가 전화를 낚아채는 시간(초), think: 사유 고를 시간(초)
+// fake: 가짜 벨 확률, fool: 까치가 가짜 벨에 속을 확률, sly: 가짜 벨도 진짜처럼 빨간불로 울림
+const FOES=[
+  {name:'까치 막내',goal:4,grab:1.45,think:9,fake:.2,fool:.8,size:1,hi:'저 오늘 첫 출근인데요, 전화는 제가 받으면 되나요?',cry:'선배님, 어떡하죠…?'},
+  {name:'까치 대리',goal:5,grab:1.18,think:7.6,fake:.25,fool:.5,size:1.05,hi:'희망구들장 건이요? 비둘기 쪽으로 넘겨 드릴게요.',cry:'이거 원래 제 일 아닌데…'},
+  {name:'까치 팀장',goal:5,grab:1,think:6.5,fake:.3,fool:.35,size:1.1,hi:'우리 팀은 넘기기만 합니다. 받는 건 안 해요.',cry:'팀 회의 소집하세요!'},
+  {name:'까치 과장',goal:6,grab:.87,think:5.6,fake:.32,fool:.25,size:1.15,sly:true,hi:'협조 요청이라고 쓰고 떠넘기기라고 읽지요.',cry:'허허, 이거 곤란한데.'},
+  {name:'까치 부장',goal:6,grab:.78,think:4.9,fake:.35,fool:.15,size:1.2,sly:true,hi:'나 때는 말이야, 벨 울리기 전에 넘겼어.',cry:'내가 이 나이에 의뢰서를…'},
+  {name:'까치 관장',goal:7,grab:.71,think:4.4,fake:.36,fool:.1,size:1.28,sly:true,hi:'일둘기 선생, 이 동네 의뢰는 전부 그쪽 겁니다.',cry:'내, 내가 관장인데!'}
+];
+const CAP=3;        // 내 책상이 이만큼 차면 젤리를 하나 먹고 버팀
+const JELLY_MAX=5;
+const REAL='희망구들장 의뢰';
+const FAKES=['대출 권유','경품 당첨','여론조사','보험 상담','잘못 건 전화'];
+const SLY=['희망구들짱 분양','희망온수매트 광고','희망구들장판 할인','희망구둣방 개업']; // 이름이 비슷한 함정
+
+// ---- 사연과 거절 사유: 사연(q)마다 같은 묶음의 사유(a)가 정답 ----
+const CASES=[
+  {q:['옆 동네 사는데요, 거기서도 돼요?','주소는 저~기 강 건너인데 신청돼요?','어제 다른 구로 이사 갔는데 되죠?'],a:['우리 권역이 아니라서요…','사시는 곳 관할로 가셔야 해요']},
+  {any:true,q:['뭐든 다 들어주는 곳 없어요?','다른 데는 다 안 된대요. 되는 데 없어요?'],a:['까치복지관은 다 들어주던데요? 거기 가서 얘기해 보세요']},
+  {any:true,q:['거기 까치복지관 아니에요?','아까 까치 선생님이랑 얘기하던 건데요.'],a:['까치복지관에 얘기해 보세요']},
+  {q:['신청서는 없는데 일단 해 주세요.','서류요? 그런 거 꼭 내야 돼요?','신분증을 둥지에 두고 왔는데요.'],a:['서류부터 다 갖춰 오셔야 해요','빠진 서류가 있으면 접수가 안 돼요']},
+  {q:['지난달에 받았는데 또 받을래요.','다른 데서도 받고 있는데 여기도 돼요?'],a:['중복 지원은 어려워서요…','이미 받으신 분은 안 돼요']},
+  {q:['신청 기간 지났는데 지금 넣어도 돼요?','작년 공고 보고 전화했는데요.'],a:['접수가 벌써 마감됐어요','신청 기간이 끝나서요…']},
+  {q:['담당자 좀 바꿔 주세요.','담당 선생님 자리에 계세요?'],a:['담당자가 출장 중이라서요…','담당자가 방금 자리를 비웠어요']},
+  {q:['저는 참새인데 신청돼요?','오리인데 비둘기로 쳐 주시면 안 돼요?'],a:['비둘기만 신청할 수 있어서요…','조류 종이 달라서 안 돼요']},
+  {q:['지금 12시 반인데 상담돼요?','점심 드시는 중이죠? 금방 끝나요.'],a:['지금은 점심시간이라서요…','1시 넘어서 다시 걸어 주세요']},
+  {q:['온돌에 수영장도 깔아 주나요?','구들장 말고 엘리베이터 놔 주세요.'],a:['그건 지원 품목이 아니라서요…','구들장만 되고 다른 공사는 안 돼요']}
+];
+const OOPS=['네, 제가 다 해 드릴게요!','제가 지금 바로 갈게요!','의뢰서는 제 책상에 두세요!','저 지금 젤리 먹는 중인데요']; // 고르면 안 되는 말
+const MAGNO=['우리 권역이 아니라서~','비둘기 쪽에 얘기해 보세요~','거긴 다 들어주던데요?','담당자가 출장이라~'];
+const MYSAD=['또 나야…?','내 젤리 시간이…','구구…'];
+
+// ---- 돌발: 에이야 과장, 독수리 누님 ----
+const PLACES=['강서구','울릉도','마라도','연평도','백령도','거문도','해남 땅끝마을','강원도 고성','부산 영도','제주 서귀포','목포','파주 임진각'];
+const TRIP=['뱃멀미 확정…','도시락은 사비래요','돌아오면 내일 밤','출장비는 다음 달에…'];
+const AYA=[ // 에이야 과장이 시키는 상황. 이때는 거절하면 안 됨 (say는 사용자가 정한 대사)
+  {say:p=>'아니, 주민의 어려움을 외면하는 거예요? 당장 내일까지 상담 '+ro(p)+' 다녀오세요!',ok:p=>'네, '+p+' 다녀오겠습니다!',
+    no:['우리 권역이 아니라서요…','까치복지관에 얘기해 보세요','담당자가 출장 중이라서요…'],done:p=>p+' 출장 확정',after:TRIP,angry:'지금 거절한 거예요?!'},
+  {say:p=>'바쁘니? 그냥 나 대신 너가 '+p+' 가라 ㅋㅋㅋ',ok:p=>'네, 제가 대신 '+p+' 가겠습니다!',
+    no:['네, 바쁜데요…','과장님이 가셔야죠 ㅋㅋㅋ','까치복지관이 대신 가 준대요'],done:p=>p+' 대신 출장',after:['나도 바쁜데…','ㅋㅋㅋ가 더 무서워','내 젤리 약속이…'],angry:'바쁘니..??'},
+  {say:()=>'담당자가 알아서 해야지 담당자가 그것도 몰라!!!!!!',ok:()=>'네, 제가 바로 알아보겠습니다!',
+    no:['담당자가 출장 중이라서요…','저 담당자 아닌데요?','과장님은 아세요?'],done:()=>'담당자는 결국 나',after:['제가 담당이었어요?','인수인계 못 받았는데','구구… 알아볼게요'],angry:'담당자가 그것도 몰라!!!!!!'}
+];
+const DOC_OK=['신청인: 김구구 (비둘기, 3세)','현재 주거: 다리 밑 2층','가구원: 배우자 1, 알 2개','신청 사유: 둥지에 비가 샘','희망 지역: 전깃줄 가까운 곳','월 소득: 새우깡 12봉지','건강 상태: 왼쪽 날개 결림','보증금: 도토리 300알'];
+const DOC_AI=['물론이죠! 아래는 의뢰서입니다.','더 필요하신 점이 있으면 말씀해 주세요!','저는 AI라서 둥지를 구할 수 없습니다.','[여기에 신청인 이름을 넣으세요]','좋은 질문이에요! 핵심만 정리할게요.','원하시면 더 감동적으로 바꿔 드릴까요?'];
+
+let S,mode='menu',clock=0; // mode: menu, play, over
+// S.st: idle(기다림), ring(벨), pick(고르기), show(결과)
+function newRun(){S={stage:0,jelly:3,score:0,combo:0,max:0,deck:[],pops:[],shake:0,ev:rand(2),ayaN:rand(3)};setStage(0)}
+function setStage(i){
+  S.stage=i;S.mine=0;S.foe=0;S.round=0;S.nextEv=2;S.fakes=0;S.pops=[];S.fly=null;S.stun=0;
+  idle(1.1);
+}
+function idle(t){S.st='idle';S.t=t;S.who=null;S.mySay='';S.foeSay='';S.guest=null;S.reach=0;S.my=0}
+function pop(text,x,y,color,size){S.pops.push({text,x,y,color,size:size||24,t:0})}
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}
+function add(n,x,y){S.score=Math.max(0,S.score+n);pop((n>0?'+':'')+n,x,y,n>0?'#ffd23f':'#ff6b6b',30);hud()}
+function hud(){$('hud').textContent=S.score.toLocaleString()+'점'}
+
+// ---- 벨 ----
+function next(){
+  const f=FOES[S.stage];
+  if(S.round>=S.nextEv){S.nextEv=S.round+3+rand(2);S.round++;return event(S.ev++%2?'eagle':'aya')}
+  S.st='ring';S.t=0;S.reach=0;
+  S.fake=S.fakes<2&&Math.random()<f.fake;S.fakes=S.fake?S.fakes+1:0; // 가짜 벨은 두 번까지만 이어짐
+  S.id=S.fake?any(f.sly&&Math.random()<.6?SLY:FAKES):REAL;
+  S.red=!S.fake||!!f.sly;
+  S.fool=S.fake&&Math.random()<f.fool;
+  S.feint=S.fake&&!S.fool&&S.stage>1?.35+Math.random()*.3:0; // 팀장부터는 가짜 벨에 받는 척만 함
+  S.grab=f.grab*(.9+Math.random()*.25);
+  if(!S.fake)S.round++;
+}
+function grab(){
+  if(mode!=='play')return;
+  if(S.st==='idle'){
+    if(S.stun<=0){S.stun=.7;S.mySay='';pop('헛손질!',PX,PY-120,'#fff',28)}
+    return;
+  }
+  if(S.st!=='ring'||S.stun>0)return;
+  S.my=1;S.reach=0;
+  if(S.fake){
+    S.combo=0;S.who='me';S.shake=.25;add(-50,PX,PY-120);buzz(80);
+    return show(S.id+' 전화였다!',1.3,{mySay:'아, 네… 관심 없어요'});
+  }
+  S.who='me';ask();
+}
+function show(big,t,o){S.st='show';S.t=t;S.big=big;S.good=!!(o&&o.good);S.mySay=o&&o.mySay||'';S.foeSay=o&&o.foeSay||''}
+function paper(toFoe,n){S.fly={t:0,toFoe,x:PX,y:PY-40};if(toFoe)S.foe++;else S.mine++}
+
+// ---- 고르기 창 (사연, 에이야 과장, 독수리 누님이 같이 씀) ----
+function openPick(kind,say,opts,sec){ // opts: [{t:글, ok:정답인지}]
+  S.st='pick';S.kind=kind;S.opts=opts;S.t=S.max=sec;S.open=clock;
+  $('pick').className=kind;$('say').textContent=say;
+  const o=$('opts');o.className=kind==='eagle'?'doc':'';o.innerHTML='';
+  opts.forEach((v,i)=>{const b=document.createElement('button');b.type='button';b.textContent=v.t;b.addEventListener('click',()=>choose(i));o.appendChild(b)});
+  $('pick').hidden=false;
+  S.lift=Math.max(0,Math.min(120,DESK+6-$('pick').offsetTop*W/cv.offsetWidth)); // 작은 화면에서 창에 가려지는 만큼 새들을 올림
+}
+function closePick(){$('pick').hidden=true}
+function ask(){
+  if(!S.deck.length){CASES.forEach((c,i)=>c.q.forEach(q=>S.deck.push({i,q})));S.deck=shuffle(S.deck)}
+  const last=S.lastCase;let k=S.deck.findIndex(d=>d.i!==last);if(k<0)k=0;
+  const d=S.deck.splice(k,1)[0],c=CASES[d.i];S.lastCase=d.i;
+  // 까치복지관 사유는 어느 사연에나 통할 것 같아서 오답으로는 내지 않음
+  const wrong=shuffle(CASES.filter((x,i)=>i!==d.i&&!x.any)).slice(0,2).map(x=>any(x.a));
+  if(Math.random()<.45)wrong[1]=any(OOPS);
+  openPick('case','“'+d.q+'”',shuffle([{t:any(c.a),ok:true}].concat(wrong.map(t=>({t})))),FOES[S.stage].think);
+}
+function event(kind){
+  S.guest=kind;S.who=null;const s=S.stage;
+  if(kind==='aya'){
+    const p=shuffle(PLACES),c=AYA[S.ayaN++%AYA.length];
+    const good=c.ok(p[0]),no=shuffle(c.no);
+    // 팀장전부터는 지역도 잘 들어야 함 (지역이 없는 상황은 그대로)
+    const o=[{t:good,ok:true},{t:s>1&&c.ok(p[1])!==good?c.ok(p[1]):no[0]},{t:no[1]}];
+    S.done=c.done(p[0]);S.after=any(c.after);S.angry=c.angry;
+    openPick('aya','“'+c.say(p[0])+'”',shuffle(o),7-s*.45);
+  }else{
+    const o=shuffle(DOC_OK).slice(0,s<3?3:4).map(t=>({t})).concat([{t:any(DOC_AI),ok:true}]);
+    openPick('eagle','“챗지피티로 의뢰서 써 왔어~” 이상한 줄을 찾아 반려하세요!',shuffle(o),9.5-s*.6);
+  }
+}
+function choose(i){
+  if(mode!=='play'||S.st!=='pick'||clock-S.open<.3)return; // 전화 받던 손가락이 바로 눌러 버리는 것 방지
+  settle(i);
+}
+function settle(i){ // i: 고른 번호, -1이면 시간 초과
+  const ok=i>=0&&!!S.opts[i].ok,left=Math.max(0,S.t/S.max),k=S.kind;
+  closePick();
+  if(ok){
+    S.combo++;
+    add(100+Math.round(left*10)*10+Math.min(5,S.combo-1)*20,PX,190);
+    if(S.combo>1)pop(S.combo+' 콤보!',PX,232,'#7ae582',26);
+    if(k==='case'){paper(true);show('떠넘기기 성공!',1.35,{good:true,mySay:'그럼 이만~',foeSay:S.foe>=FOES[S.stage].goal?FOES[S.stage].cry:any(['네?!','또요…?','저희요?'])})}
+    else if(k==='aya')show(S.done,1.6,{good:true,mySay:S.after});
+    else show('반려! 다시 써 오세요',1.5,{good:true,mySay:'챗지피티 티 나요'});
+    return;
+  }
+  S.combo=0;S.shake=.35;buzz([70,40,70]);
+  if(k==='aya'){loseJelly();show(i<0?'왜 대답이 없어요?!':S.angry,1.7,{mySay:'아, 아닙니다…'})}
+  else{paper(false);show(k==='eagle'?'엉망 의뢰서 접수…':i<0?'우물쭈물하다 떠안음!':'그 사유는 안 통한다!',1.6,{mySay:any(MYSAD),foeSay:k==='case'?'그럼 부탁해요~':''})}
+}
+function loseJelly(){S.jelly--;pop('젤리 -1',110,250,'#ff6b9d',30)}
+function after(){ // 결과를 보여 준 다음
+  if(S.foe>=FOES[S.stage].goal)return cleared();
+  if(S.mine>=CAP){
+    if(S.jelly>0){loseJelly();if(S.jelly>0){S.mine=0;S.shake=.3;return show('젤리 먹고 의뢰서 처리!',1.5,{mySay:'냠… 내 젤리…'})}}
+  }
+  if(S.jelly<=0)return lose();
+  idle(.7+Math.random()*(1.9-S.stage*.1));
+}
+
+function update(dt){
+  clock+=dt;
+  S.shake=Math.max(0,S.shake-dt);
+  S.pops.forEach(p=>{p.t+=dt;p.y-=36*dt});S.pops=S.pops.filter(p=>p.t<1.1);
+  if(S.fly){S.fly.t+=dt*1.8;if(S.fly.t>=1)S.fly=null}
+  if(mode!=='play')return;
+  S.stun=Math.max(0,S.stun-dt);
+  if(S.st==='idle'){S.t-=dt;if(S.t<=0)next();return}
+  if(S.st==='show'){S.t-=dt;if(S.t<=0)after();return}
+  if(S.st==='pick'){
+    S.t-=dt;const f=Math.max(0,S.t/S.max);
+    $('bar').firstChild.style.transform='scaleX('+f.toFixed(3)+')';$('bar').className=f<.3?'low':'';
+    if(S.t<=0)settle(-1);
+    return;
+  }
+  // ring
+  S.t+=dt;const p=S.t/S.grab;
+  S.reach=!S.fake||S.fool?Math.min(1,p*p):S.feint?Math.max(0,Math.sin(Math.min(1,p)*Math.PI))*S.feint:0;
+  if(!S.fake&&p>=1){
+    S.who='foe';S.combo=0;S.shake=.2;paper(false);
+    show('까치가 먼저 받았다!',1.5,{mySay:any(MYSAD),foeSay:any(MAGNO)});
+  }else if(S.fake&&S.fool&&p>=1){
+    S.who='foe';add(50,PX,190);show('까치가 속았다!',1.4,{good:true,foeSay:S.id+'요?!'});
+  }else if(S.fake&&S.t>Math.max(1.3,S.grab*1.15)){
+    add(20,PX,PY-120);idle(.6+Math.random()*1.2);
+  }
+}
+
+// ---- 화면 ----
+function overlay(html,cls,pic){
+  const o=$('ov');closePick();o.className='ov'+(cls?' '+cls:'');o.innerHTML=html;
+  if(pic)o.insertBefore(pic,o.firstChild);
+  o.hidden=false;o.scrollTop=0;
+}
+function snap(fn,bg){ // 게임 그림체 그대로 작은 그림 만들기
+  const c=document.createElement('canvas'),k=ctx;c.width=480;c.height=340;ctx=c.getContext('2d');ctx.scale(2,2);
+  ctx.fillStyle=bg;ctx.fillRect(0,0,240,170);
+  ctx.fillStyle='rgba(255,255,255,.28)';for(let i=0;i<12;i+=2){ctx.beginPath();ctx.moveTo(120,95);ctx.arc(120,95,220,i*Math.PI/6,(i+1)*Math.PI/6);ctx.fill()}
+  ctx.fillStyle='#8d6b4f';ctx.fillRect(0,146,240,24);ctx.fillStyle='#1d1a14';ctx.fillRect(0,146,240,3);
+  fn();ctx=k;return c;
+}
+// 연타하던 손가락이 바로 넘겨 버리지 않게 잠깐 막음
+function hold(b){b.disabled=true;setTimeout(()=>{b.disabled=false},500)}
+function menu(){
+  mode='menu';newRun();hud();
+  overlay('<img src="magpie-poster.svg" alt="까치와의 전쟁 포스터: 선글라스를 쓴 일둘기 뒤로 까치 무리와 에이야 과장, 독수리 누님이 서 있다">'+
+    '<p>평화롭게 사무실에서 각종 젤리를 섭취하던 일둘기.. 그의 평화를 깨는 옆동네 까치들의 희망구들장 사례 넘기기가 계속되는데.. <b>"당하고만 살 수 없지, 공격이 최선의 방어다..!!"</b></p>'+
+    '<div class="how"><b>희망구들장 의뢰</b> 벨이 울리면 까치보다 먼저 전화를 터치! 사연에 <b>딱 맞는 거절 사유</b>를 골라 까치에게 떠넘기세요. 광고 전화는 받지 마세요. 내 책상이 의뢰서로 차면 젤리가 줄고, 젤리가 다 떨어지면 <b>야근 확정!</b></div>'+
+    '<button id="go" type="button">전쟁 시작</button>');
+  $('go').addEventListener('click',()=>{newRun();intro()});
+}
+function intro(){
+  mode='over';const f=FOES[S.stage],s=S.stage;
+  overlay('<h2>'+(s+1)+'차전 · '+f.name+'</h2><div class="call">“'+f.hi+'”</div><p>까치 책상에 의뢰서 <b>'+f.goal+'장</b>을 쌓으면 승리!'+
+    (s===2?'<br>이제 까치가 받는 척 속임수를 써요.':s===3?'<br>가짜 전화도 빨간불로 울려요. 화면의 글자를 꼭 읽으세요!':s===5?'<br>마지막 상대예요!':'')+'</p><button id="go" type="button">한판 붙기</button>','',
+    snap(()=>{pigeon(62,112,1.35,1);magpie(172,112,1.35*Math.min(1.15,f.size),s);text('VS',118,48,34,'#ffd23f',8,'center',1)},['#f4a261','#e9c46a','#8ecae6','#cdb4db','#e76f51','#c1121f'][s]));
+  hold($('go'));$('go').addEventListener('click',play);
+}
+function play(){$('ov').hidden=true;mode='play';hud();const a=document.activeElement;if(a&&a.blur)a.blur()}
+function cleared(){
+  const s=S.stage,b=200*(s+1);mode='over';S.score+=b;hud();buzz(200);
+  if(s===FOES.length-1)return win(b);
+  const got=S.jelly<JELLY_MAX;if(got)S.jelly++;
+  overlay('<h2>'+FOES[s].name+' 격파!</h2><div class="call">“'+FOES[s].cry+'”</div><p>승리 보너스 +'+b+'점'+(got?'<br>젤리 +1 (남은 젤리 '+S.jelly+'개)':'<br>젤리가 가득해요!')+'</p><button id="go" type="button">다음 상대 '+FOES[s+1].name+'</button>','win',
+    snap(()=>{pigeon(62,112,1.4,1);magpie(176,118,1.3*Math.min(1.15,FOES[s].size),s,{sad:true});pile(176,146,6,1)},'#ffd23f'));
+  hold($('go'));$('go').addEventListener('click',()=>{setStage(s+1);intro()});
+}
+function record(){if(S.score>best){best=S.score;try{localStorage.setItem('magpie-best',best)}catch(e){}}}
+function lose(){
+  mode='over';record();const n=FOES[S.stage].name;
+  overlay('<h2>야근 확정…</h2><div class="call">“일둘기 선생님, 이것도 부탁드려요~”</div><p>'+n+'에게 밀려 젤리가 다 떨어졌어요.<br>'+S.score.toLocaleString()+'점 (최고 '+best.toLocaleString()+'점)</p><button id="go" type="button">'+(S.score>0?'기록 남기기':'다시 하기')+'</button>','bad',
+    snap(()=>{pile(60,146,7,1);pile(178,146,8,1);pigeon(118,112,1.4,1,{sad:true});text('PM 11:59',178,26,20,'#ffd23f',5)},'#495a80'));
+  finish((S.stage+1)+'차전 '+n+'에게 패배','야근 확정…',n+'에게 밀렸어요.');
+}
+function win(){
+  const b=S.jelly*300;S.score+=b;hud();record();
+  overlay('<h2>까치와의 전쟁, 승리!</h2><div class="call">“내, 내가 관장인데!”</div><p>일둘기가 평화로운 젤리 시간을 되찾았어요.<br>남은 젤리 '+S.jelly+'개 보너스 +'+b+'점<br><b>'+S.score.toLocaleString()+'점</b> (최고 '+best.toLocaleString()+'점)</p><button id="go" type="button">기록 남기기</button>','win',
+    snap(()=>{pigeon(100,112,1.6,1,{cool:true});for(let i=0;i<6;i++)jelly(150+(i%3)*28,136-Math.floor(i/3)*24,1.1,i)},'#8fd3f4'));
+  finish('까치 관장 격파','까치와의 전쟁, 승리!','까치 6명을 모두 이겼어요!');
+}
+function finish(detail,title,why){
+  const score=S.score;hold($('go'));
+  $('go').addEventListener('click',()=>{
+    if(score>0)PW.gameOver({game:'magpie',score,detail,title,message:why+' (최고 '+best.toLocaleString()+'점)',onRestart:menu});else menu();
+  });
+}
+
+// ---- 조작 ----
+cv.addEventListener('pointerdown',e=>{if(e.cancelable)e.preventDefault();grab()});
+cv.addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||mode!=='play')return;
+  if(e.code==='Space'||e.key===' '){if(e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)grab()}}
+  else if(S.st==='pick'&&/^[1-5]$/.test(e.key)&&S.opts[e.key-1])choose(e.key-1);
+});
+
+// ---- 그리기 ----
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function box(x,y,w,h,r,f,l){rr(x,y,w,h,r);ctx.fillStyle=f;ctx.fill();if(l!==0){ctx.strokeStyle='#1d1a14';ctx.lineWidth=l||2.5;ctx.stroke()}}
+function text(s,x,y,size,color,line,align,han){
+  ctx.font=han?'400 '+size+'px "Black Han Sans",sans-serif':'900 '+size+'px "Noto Sans KR",sans-serif';ctx.textAlign=align||'center';ctx.textBaseline='middle';
+  if(line){ctx.lineWidth=line;ctx.lineJoin='round';ctx.strokeStyle='#1d1a14';ctx.strokeText(s,x,y)}
+  ctx.fillStyle=color;ctx.fillText(s,x,y);
+}
+function el(x,y,a,b,f,l,r){ctx.beginPath();ctx.ellipse(x,y,a,b,r||0,0,7);ctx.fillStyle=f;ctx.fill();if(l)ctx.stroke()}
+function poly(p,f,l){ctx.beginPath();for(let i=0;i<p.length;i+=2)ctx[i?'lineTo':'moveTo'](p[i],p[i+1]);ctx.closePath();if(f){ctx.fillStyle=f;ctx.fill()}if(l!==0)ctx.stroke()}
+function begin(x,y,s,face){ctx.save();ctx.translate(x,y);ctx.scale(s*face,s);ctx.strokeStyle='#1d1a14';ctx.lineWidth=2.2;ctx.lineJoin='round'}
+function legs(){ctx.save();ctx.strokeStyle='#f77f00';ctx.beginPath();ctx.moveTo(-5,17);ctx.lineTo(-6,25);ctx.moveTo(4,17);ctx.lineTo(5,25);ctx.stroke();ctx.restore()}
+function eye(o,c){
+  if(o.cool){ctx.fillStyle='#1d1a14';ctx.fillRect(4,-19,17,3);rr(9,-19,11,8,3);ctx.fill();return}
+  el(14,-15,o.sad?4.4:3.6,o.sad?4.4:3.6,'#fff',c);el(15,o.sad?-13.5:-15,1.8,1.8,'#1d1a14');
+}
+function pigeon(x,y,s,face,o){ // 일둘기
+  o=o||{};begin(x,y,s,face);legs();
+  poly([-16,4,-29,10,-15,14],'#6d7a94');el(-2,7,18,13,'#8d99ae',1);el(-6,7,11,7,'#6d7a94',1);
+  el(9,-3,7,8,'#4f9d8a');el(11,-13,10,10,'#8d99ae',1);
+  poly([20,-15,29,-11,20,-8],'#ffb703');eye(o);
+  if(o.sad){ctx.beginPath();ctx.moveTo(8,-21);ctx.lineTo(15,-23);ctx.stroke();el(4,-22,2.4,4,'#4cc9f0',1)}
+  ctx.restore();
+}
+function magpie(x,y,s,rank,o){ // 까치: 왼쪽을 봄. 직급마다 소품이 다름
+  o=o||{};begin(x,y,s,-1);legs();
+  poly([-14,2,-44,-8,-42,0,-15,12],'#1d3557'); // 긴 꼬리
+  el(-2,7,18,13,'#22222e',1);el(4,11,12,8,'#fff');el(-7,5,11,7,'#2f6690',1);el(-1,1,5,3,'#fff');
+  el(9,-3,7,8,'#22222e');el(11,-13,10,10,'#22222e',1);
+  poly([20,-15,30,-11,20,-8],'#5c677d');eye(o);
+  ctx.lineWidth=1.8;
+  if(o.sad)el(3,-23,2.4,4,'#4cc9f0',1);
+  if(rank===0){ // 막내: 새싹
+    ctx.beginPath();ctx.moveTo(10,-23);ctx.lineTo(10,-29);ctx.stroke();el(6,-31,5,2.8,'#70e000',1,.5);el(14,-31,5,2.8,'#70e000',1,-.5);
+  }else if(rank<5)poly([9,2,14,2,16,14,12,18,8,14],['','#457b9d','#2a9d8f','#e9c46a','#e63946'][rank]); // 넥타이
+  if(rank===2&&!o.cool){ctx.strokeStyle='#ffd23f';ctx.beginPath();ctx.arc(14,-15,6,0,7);ctx.moveTo(8,-15);ctx.lineTo(2,-17);ctx.stroke();ctx.strokeStyle='#1d1a14'}
+  if(rank===3){ctx.strokeStyle='#fff';ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(12,-5);ctx.quadraticCurveTo(17,-9,22,-4);ctx.stroke()}
+  if(rank===4){ctx.strokeStyle='#ced4da';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<3;i++){ctx.moveTo(3+i*3,-20-i);ctx.quadraticCurveTo(12,-30+i*2,19,-22+i)}ctx.stroke();ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(9,-21);ctx.lineTo(18,-18);ctx.stroke()}
+  if(rank===5){ // 관장: 중절모, 금목걸이
+    ctx.strokeStyle='#ffd23f';ctx.lineWidth=3;ctx.beginPath();ctx.arc(9,-3,9,.2,2.6);ctx.stroke();el(11,7,4,4,'#ffd23f');
+    ctx.strokeStyle='#1d1a14';ctx.lineWidth=2;poly([3,-22,5,-34,17,-34,20,-21],'#7f1d1d');ctx.fillStyle='#ffd23f';ctx.fillRect(4,-25,15,3);rr(-3,-23,29,4,2);ctx.fillStyle='#7f1d1d';ctx.fill();ctx.stroke();
+  }
+  ctx.restore();
+}
+function aya(x,y,s,mad){ // 에이야 과장 (일둘기의 모험과 같은 모습)
+  begin(x,y,s,1);ctx.fillStyle='#3d2418';rr(-36,-24,72,82,26);ctx.fill();
+  ctx.fillStyle='#9d0208';rr(-34,32,68,60,14);ctx.fill();poly([-13,32,0,56,13,32],'#fff',0);el(0,44,3,3,'#ffd23f');
+  el(0,0,29,29,'#ffd7b5');ctx.fillStyle='#3d2418';ctx.beginPath();ctx.arc(0,-4,31,Math.PI*1.02,Math.PI*1.98);ctx.fill();el(-12,-14,16,9,'#3d2418',0,.35);
+  el(-29,10,3.5,3.5,'#ffd23f');el(29,10,3.5,3.5,'#ffd23f');el(-17,9,6,3.5,'rgba(255,105,140,.45)');el(17,9,6,3.5,'rgba(255,105,140,.45)');
+  el(-12,0,6,4.5,'#fff');el(12,0,6,4.5,'#fff');el(-11,.5,3,3,'#1d1a14');el(11,.5,3,3,'#1d1a14');
+  ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-19,-3);ctx.lineTo(-22,-6);ctx.moveTo(19,-3);ctx.lineTo(22,-6);
+  if(mad){ctx.moveTo(-21,-12);ctx.lineTo(-6,-8);ctx.moveTo(21,-12);ctx.lineTo(6,-8)}ctx.stroke();
+  if(mad)el(0,16,8,6+Math.abs(Math.sin(clock*12))*4,'#d00000');else{ctx.strokeStyle='#d00000';ctx.beginPath();ctx.arc(0,11,7,.4,2.7);ctx.stroke()}
+  ctx.restore();
+}
+function eagle(x,y,s){ // 주거상담소 독수리 누님
+  begin(x,y,s,1);
+  el(0,58,44,40,'#6f4518',1);el(-34,60,14,32,'#583101',1,.2);el(34,60,14,32,'#583101',1,-.2);
+  poly([-24,28,-14,44,-6,34,0,48,7,34,15,44,24,28],'#fff');
+  el(0,2,29,28,'#fff',1);
+  ctx.fillStyle='#e9e4f5';ctx.lineWidth=2.2;[[-22,-18],[-9,-27],[8,-27],[22,-18]].forEach(p=>{ctx.beginPath();ctx.arc(p[0],p[1],10,0,7);ctx.fill();ctx.stroke()}); // 파마머리
+  el(-12,0,6,5,'#fff',1);el(12,0,6,5,'#fff',1);el(-11,1,2.8,2.8,'#1d1a14');el(11,1,2.8,2.8,'#1d1a14');
+  ctx.beginPath();ctx.moveTo(-18,-3);ctx.lineTo(-23,-7);ctx.moveTo(18,-3);ctx.lineTo(23,-7);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-9,6);ctx.quadraticCurveTo(0,0,9,6);ctx.quadraticCurveTo(8,18,0,26);ctx.quadraticCurveTo(-8,18,-9,6);ctx.fillStyle='#ffb703';ctx.fill();ctx.stroke();
+  for(let i=-2;i<3;i++)el(i*9,34-Math.abs(i)*3,4.5,4.5,'#ff8fab',1); // 진주 목걸이
+  ctx.restore();
+}
+const JC=['#ff4d6d','#ffb703','#70e000','#4cc9f0','#b388eb'];
+function jelly(x,y,s,i){ // 곰돌이 젤리
+  ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.strokeStyle='#1d1a14';ctx.lineWidth=1.8;const c=JC[i%5];
+  el(-5,-8,3,3,c,1);el(5,-8,3,3,c,1);el(0,4,7,7,c,1);el(0,-4,6.5,6,c,1);el(-2.3,-4,1,1,'#1d1a14');el(2.3,-4,1,1,'#1d1a14');el(-3,3,2,1.4,'rgba(255,255,255,.6)');ctx.restore();
+}
+function sheet(x,y,s,a){ctx.save();ctx.translate(x,y);ctx.rotate(a||0);ctx.scale(s,s);box(-22,-28,44,56,3,'#fff',2);ctx.fillStyle='#e63946';ctx.fillRect(-15,-20,30,7);ctx.fillStyle='#adb5bd';for(let i=0;i<4;i++)ctx.fillRect(-15,-7+i*8,i===3?18:30,3);ctx.restore()}
+function pile(x,y,n,s){for(let i=0;i<n;i++){const k=((i*7)%5-2)*3*s;box(x-34*s+k,y-(i+1)*11*s,68*s,11*s,2,i%2?'#fff':'#fdf0d5',2);ctx.fillStyle='#e63946';ctx.fillRect(x-28*s+k,y-(i+1)*11*s+4*s,16*s,3*s)}}
+function bubble(s,x,y,col){
+  if(!s)return;ctx.font='900 18px "Noto Sans KR",sans-serif';
+  const w=ctx.measureText(s).width+24,bx=Math.max(8,Math.min(W-8-w,x-w/2));
+  poly([x-8,y+16,x+8,y+16,x,y+30],'#fff');box(bx,y-18,w,36,12,'#fff',3);poly([x-6,y+13,x+6,y+13,x,y+26],'#fff',0);text(s,bx+w/2,y+1,18,col||'#1d1a14');
+}
+function drawRoom(){
+  const s=S.stage;
+  ctx.fillStyle=['#f6e2c8','#efe3cf','#dfe7e2','#e4dbe9','#e9d3c4','#d9b8a8'][s];ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(29,26,20,.05)';for(let x=0;x<W;x+=48)ctx.fillRect(x,58,24,DESK);
+  // 창문, 양쪽 간판
+  box(180,84,120,96,4,'#8fd3f4',3);el(215,120,20,9,'#fff');el(262,146,18,8,'#fff');ctx.beginPath();ctx.moveTo(240,84);ctx.lineTo(240,180);ctx.moveTo(180,132);ctx.lineTo(300,132);ctx.stroke();
+  box(16,76,128,32,6,'#4f9d8a');text('비둘기복지관',80,93,17,'#fff');
+  box(336,76,128,32,6,'#22222e');text('까치복지관',400,93,17,'#fff');
+}
+function wing(x0,y0,x1,y1,k,c){ // 전화기 쪽으로 뻗는 날개
+  if(k<=.02)return;const x=x0+(x1-x0)*k,y=y0+(y1-y0)*k;ctx.lineCap='round';
+  ctx.strokeStyle='#1d1a14';ctx.lineWidth=27;ctx.beginPath();ctx.moveTo(x0,y0);ctx.quadraticCurveTo(x0,(y0+y)/2,x,y);ctx.stroke();
+  ctx.strokeStyle=c;ctx.lineWidth=21;ctx.stroke();ctx.lineCap='butt';
+}
+function drawPhone(){
+  const ring=mode==='play'&&S.st==='ring',j=ring?Math.sin(clock*70)*4:0,off=S.who&&(S.st==='pick'||S.st==='show');
+  const lamp=ring?(S.red?'#e63946':'#4895ef'):'#6c757d';
+  if(ring){ctx.strokeStyle=S.red?'rgba(230,57,70,.55)':'rgba(72,149,239,.55)';ctx.lineWidth=7;for(let i=0;i<3;i++){const r=95+((clock*110+i*32)%96);ctx.globalAlpha=Math.max(0,1-(r-95)/96);ctx.beginPath();ctx.arc(PX,PY,r,0,7);ctx.stroke()}ctx.globalAlpha=1}
+  ctx.save();ctx.translate(PX+j,PY);ctx.strokeStyle='#1d1a14';ctx.lineWidth=4;
+  ctx.beginPath();ctx.moveTo(-62,-22);ctx.quadraticCurveTo(-88,66,-76,70);ctx.lineTo(76,70);ctx.quadraticCurveTo(88,66,62,-22);ctx.closePath();ctx.fillStyle='#c1121f';ctx.fill();ctx.stroke();
+  // 발신자 화면
+  box(-68,-12,136,34,6,ring?'#d8f3dc':'#6b7a6f',3);
+  if(ring){let fs=18;ctx.font='900 18px "Noto Sans KR",sans-serif';const w=ctx.measureText(S.id).width;if(w>124)fs=Math.floor(18*124/w);text(S.id,0,6,fs,'#1d1a14')}
+  ctx.fillStyle='#fff';for(let i=0;i<8;i++){rr(-44+(i%4)*24,32+Math.floor(i/4)*17,16,11,3);ctx.fill()}
+  el(56,-30,8,8,lamp,1);
+  if(!off){ctx.translate(0,ring?-6-Math.abs(Math.sin(clock*35))*7:0);handset(0,-46,0)}
+  ctx.restore();
+}
+function handset(x,y,a,s){
+  ctx.save();ctx.translate(x,y);ctx.rotate(a);if(s)ctx.scale(s,s);ctx.strokeStyle='#1d1a14';ctx.lineWidth=4;ctx.fillStyle='#e63946';
+  ctx.beginPath();ctx.moveTo(-78,-4);ctx.quadraticCurveTo(0,-38,78,-4);ctx.lineTo(74,22);ctx.lineTo(42,22);ctx.lineTo(38,6);ctx.quadraticCurveTo(0,-6,-38,6);ctx.lineTo(-42,22);ctx.lineTo(-74,22);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+}
+function drawBirds(){
+  const bob=Math.sin(clock*4)*2,f=FOES[S.stage],me=S.who==='me',foe=S.who==='foe',busy=S.st==='pick'||S.st==='show';
+  const bad=busy&&S.st==='show'&&!S.good;
+  if(S.guest){ // 돌발 손님은 가운데 뒤에서 쑥 올라옴
+    const k=Math.min(1,(S.st==='pick'?clock-S.open:1)*4);
+    if(S.guest==='aya'){aya(PX,(S.st==='pick'?290:285)+(1-k)*170+(S.st==='pick'?Math.sin(clock*40)*1.5:0),1.35,S.st==='pick'||bad)}
+    else eagle(PX,280+(1-k)*170,1.3);
+  }
+  pigeon(92,325+bob,2.5,1,{sad:bad&&!foe||(bad&&foe)});
+  magpie(388,325-bob,2.3*f.size*.93,S.stage,{sad:S.st==='show'&&S.good&&S.kind==='case'&&!foe&&!S.guest});
+  if(me&&busy)handset(72,306,1.35,.62);
+  if(foe&&busy)handset(412,300,-1.35,.62);
+}
+function drawDesk(){
+  ctx.fillStyle='#8a5330';ctx.fillRect(0,DESK,W,H-DESK);ctx.fillStyle='#a86a3d';ctx.fillRect(0,DESK+10,W,H);ctx.fillStyle='#1d1a14';ctx.fillRect(0,DESK,W,4);
+  ctx.strokeStyle='rgba(29,26,20,.16)';ctx.lineWidth=3;ctx.beginPath();[470,540,615,690].forEach(y=>{ctx.moveTo(0,y);ctx.lineTo(W,y)});ctx.stroke();
+  const f=FOES[S.stage],fly=S.fly;
+  const mine=S.mine-(fly&&!fly.toFoe?1:0),foe=S.foe-(fly&&fly.toFoe?1:0);
+  [[74,'내 책상',mine,CAP,'#4f9d8a'],[406,'까치 책상',foe,f.goal,'#22222e']].forEach(q=>{
+    box(q[0]-52,664,104,12,3,'#d9a066',2.5);pile(q[0],664,q[2],1.25);
+    box(q[0]-62,686,124,48,10,'#fff',3);text(q[1],q[0],701,15,'#1d1a14');text(q[2]+' / '+q[3],q[0],720,18,q[0]<PX&&q[2]>=q[3]-1?'#e63946':q[4]);
+  });
+  drawPhone();
+  if(mode==='play'&&S.st==='ring'){wing(368,DESK-46,PX+40,PY-58,S.reach,'#2f6690')}
+  if(S.stun>0&&S.st!=='pick')wing(112,DESK-46,PX-60,PY-20,Math.min(1,S.stun*2),'#6d7a94');
+  if(fly){const k=fly.t,tx=fly.toFoe?406:74;sheet(PX+(tx-PX)*k,PY-60+(640-PY+60)*k-Math.sin(k*Math.PI)*150,1.25,k*6*(fly.toFoe?1:-1))}
+}
+function drawTop(){
+  ctx.fillStyle='#1d1a14';ctx.fillRect(0,0,W,58);
+  text((S.stage+1)+'/6 '+FOES[S.stage].name,14,30,20,'#fff',0,'left');
+  for(let i=0;i<Math.max(3,S.jelly);i++){ctx.globalAlpha=i<S.jelly?1:.22;jelly(W-22-i*27,31,1.35,i)}ctx.globalAlpha=1;
+  if(S.combo>1)text(S.combo+'콤보',218,30,20,'#7ae582');
+}
+function draw(){
+  ctx.save();
+  if(S.shake>0)ctx.translate(Math.sin(clock*75)*S.shake*18,Math.cos(clock*61)*S.shake*8);
+  drawRoom();ctx.save();if(S.st==='pick')ctx.translate(0,-S.lift);drawBirds();drawDesk();ctx.restore();
+  bubble(S.mySay,110,232);bubble(S.foeSay,372,232,'#1d3557');
+  ctx.restore();
+  drawTop();
+  if(mode==='play'){
+    if(S.st==='ring')text(S.red?'따르릉!':'띠링~',PX,PY-138,44,S.red?'#ffd23f':'#a2d2ff',9,'center',1);
+    if(S.st==='idle'&&S.stage===0&&S.round===0)text('벨이 울리면 전화를 터치!',PX,PY-130,26,'#fff',7,'center',1);
+    if(S.st==='show'){let fs=40;ctx.font='400 40px "Black Han Sans",sans-serif';const w=ctx.measureText(S.big).width;if(w>440)fs=Math.floor(40*440/w);text(S.big,PX,452,fs,S.good?'#7ae582':'#ff8787',10,'center',1)}
+  }
+  S.pops.forEach(p=>{ctx.globalAlpha=Math.min(1,(1.1-p.t)*3);text(p.text,p.x,p.y,p.size,p.color,7,'center',1);ctx.globalAlpha=1});
+}
+
+let last=0;
+function loop(ts){
+  const dt=Math.min(.033,(ts-last)/1000||0);last=ts;
+  update(dt);draw();requestAnimationFrame(loop);
+}
+function fit(){
+  const hd=document.querySelector('header').offsetHeight;
+  const aw=Math.min(window.innerWidth-24,520),ah=window.innerHeight-hd-16;
+  let w=aw,h=w*H/W;if(h>ah){h=ah;w=Math.max(h*W/H,Math.min(aw,280))}
+  const b=$('box');b.style.width=Math.floor(w)+'px';b.style.height=Math.floor(h)+'px';
+}
+menu();
+fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
