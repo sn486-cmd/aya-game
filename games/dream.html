@@ -62,13 +62,13 @@ const rand=n=>Math.floor(Math.random()*n);
 
 // ---- 스테이지와 도구 ----
 const STAGES=[ // hp: 부숴야 하는 양, time: 제한 시간(초)
-  {name:'지하 기계실',hp:90,time:45,bg:'#8d99ae',wall:'#6c757d',brick:'#adb5bd'},
-  {name:'지하실',hp:200,time:45,bg:'#b7a99a',wall:'#7f6a55',brick:'#c9ad8f'},
-  {name:'1층',hp:420,time:50,bg:'#cfe8dc',wall:'#5f8d79',brick:'#9cc5b1'},
-  {name:'2층',hp:800,time:48,bg:'#d6e4f5',wall:'#56749a',brick:'#9db8da'},
-  {name:'3층',hp:1400,time:50,bg:'#f6e2c8',wall:'#a8733f',brick:'#e0b27e'},
-  {name:'4층',hp:2300,time:52,bg:'#ecd9ef',wall:'#80558c',brick:'#c39bce'},
-  {name:'5층 북카페',hp:5200,time:75,bg:'#fbe7a6',wall:'#8a5330',brick:'#d08c5b'}
+  {name:'지하 기계실',hp:100,time:45,bg:'#8d99ae',wall:'#6c757d',brick:'#adb5bd'},
+  {name:'지하실',hp:220,time:45,bg:'#b7a99a',wall:'#7f6a55',brick:'#c9ad8f'},
+  {name:'1층',hp:470,time:50,bg:'#cfe8dc',wall:'#5f8d79',brick:'#9cc5b1'},
+  {name:'2층',hp:900,time:48,bg:'#d6e4f5',wall:'#56749a',brick:'#9db8da'},
+  {name:'3층',hp:1570,time:50,bg:'#f6e2c8',wall:'#a8733f',brick:'#e0b27e'},
+  {name:'4층',hp:2580,time:52,bg:'#ecd9ef',wall:'#80558c',brick:'#c39bce'},
+  {name:'5층 북카페',hp:5800,time:75,bg:'#fbe7a6',wall:'#8a5330',brick:'#d08c5b'}
 ];
 const TOOLS=[ // pow: 한 번에 부수는 양, cost: 업그레이드에 드는 포인트
   {name:'숟가락',pow:1,cost:0},{name:'삽',pow:2,cost:80},{name:'곡괭이',pow:4,cost:220},
@@ -80,8 +80,8 @@ const HIT_GAP=.085; // 너무 빠른 연타(자동 클릭)는 무시
 const LATE=.13;     // 고개를 막 돌린 순간의 클릭은 봐줌
 
 // ---- 감시: 스테이지가 오를수록 더 자주 돌아보고, 돌발 질문도 늘어남 ----
-const gapOf=s=>(6-s*.5)*(.5+Math.random()*.9);
-const warnOf=s=>(.8-s*.055)*(.8+Math.random()*.4);
+const gapOf=s=>(5.1-s*.45)*(.5+Math.random()*.9);
+const warnOf=s=>(.67-s*.055)*(.8+Math.random()*.4);
 const lookOf=s=>.9+Math.random()*.7+s*.04;
 const askOf=s=>2.4+Math.random()*.9+s*.12;
 const askRate=s=>s<1?0:Math.min(.45,.12+s*.055);
