@@ -124,6 +124,8 @@ const AYA=[ // 에이야 과장이 시키는 상황. 이때는 거절하면 안 
   {say:()=>'담당자가 알아서 해야지 담당자가 그것도 몰라!!!!!!',ok:()=>'네, 제가 바로 알아보겠습니다!',
     no:['담당자가 출장 중이라서요…','저 담당자 아닌데요?','과장님은 아세요?'],done:()=>'담당자는 결국 나',after:['제가 담당이었어요?','인수인계 못 받았는데','구구… 알아볼게요'],angry:'담당자가 그것도 몰라!!!!!!'}
 ];
+const WHIM=.35; // 에이야 과장이 이상한 답변에도 갑자기 순응할 확률
+const WHIMS=['그래, 그럴 수 있지~','어머, 듣고 보니 맞는 말이네?','ㅋㅋㅋ 그래, 그럼 됐어~','음… 나라도 그랬겠다','오늘은 내가 이해할게~'];
 const DOC_OK=['신청인: 김구구 (비둘기, 3세)','현재 주거: 다리 밑 2층','가구원: 배우자 1, 알 2개','신청 사유: 둥지에 비가 샘','희망 지역: 전깃줄 가까운 곳','월 소득: 새우깡 12봉지','건강 상태: 왼쪽 날개 결림','보증금: 도토리 300알'];
 const DOC_AI=['최대한 공손하고 절박하게 써줘','말씀하신 대로 최대한 AI 티 안 나고 안 걸리게 썼습니다.','**긴급도** * 매우 높음 *','**신청 사유** : **둥지에 비가 샘**','물론이죠! 아래는 의뢰서입니다.','[여기에 신청인 이름을 넣으세요]','원하시면 더 불쌍하게 바꿔 드릴까요?'];
 const EAGLE_MAD=['읽어 보시긴 한 거예요!?!?','의뢰하면 무조건 되는 거 아니야?!'];
@@ -135,7 +137,7 @@ function setStage(i){
   S.stage=i;S.mine=0;S.foe=0;S.round=0;S.nextEv=2;S.fakes=0;S.pops=[];S.fly=null;S.stun=0;
   idle(1.1);
 }
-function idle(t){S.st='idle';S.t=t;S.who=null;S.mySay='';S.foeSay='';S.guestSay='';S.guest=null;S.reach=0;S.my=0}
+function idle(t){S.st='idle';S.since=clock;S.t=t;S.who=null;S.mySay='';S.foeSay='';S.guestSay='';S.guest=null;S.reach=0;S.my=0}
 function pop(text,x,y,color,size){S.pops.push({text,x,y,color,size:size||24,t:0})}
 function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}
 function add(n,x,y){S.score=Math.max(0,S.score+n);pop((n>0?'+':'')+n,x,y,n>0?'#ffd23f':'#ff6b6b',30);hud()}
@@ -157,8 +159,9 @@ function next(){
 function grab(){
   if(mode!=='play')return;
   if(S.st==='idle'){
-    if(S.stun<=0){S.stun=.7;S.mySay='';pop('헛손질!',PX,PY-120,'#fff',28)}
-    return;
+    if(clock-S.since<.45)return; // 방금 끝난 벨을 누르려던 손은 봐줌
+    S.stun=.7;S.combo=0;S.shake=.25;buzz(80);loseJelly();
+    return show('벨도 안 울렸는데 헛손질!',1.2,{mySay:'앗, 내 젤리…'});
   }
   if(S.st!=='ring'||S.stun>0)return;
   S.my=1;S.reach=0;
@@ -221,11 +224,13 @@ function settle(i){ // i: 고른 번호, -1이면 시간 초과
     else show('반려! 다시 써 오세요',1.5,{good:true,mySay:'챗지피티 티 나요'});
     return;
   }
+  if(k==='aya'&&i>=0&&Math.random()<WHIM) // 변덕: 틀린 답인데도 그냥 넘어감 (젤리, 콤보 그대로, 점수 없음)
+    return show('웬일로 그냥 넘어갔다!',1.9,{good:true,mySay:'…네?',guestSay:any(WHIMS)});
   S.combo=0;S.shake=.35;buzz([70,40,70]);
   if(k==='aya'){loseJelly();show(i<0?'왜 대답이 없어요?!':S.angry,1.7,{mySay:'아, 아닙니다…'})}
   else{paper(false);show(k==='eagle'?'엉망 의뢰서 접수…':i<0?'우물쭈물하다 떠안음!':'그 답변은 안 통한다!',1.6,{mySay:any(MYSAD),foeSay:k==='case'?'그럼 부탁해요~':'',guestSay:k==='eagle'?any(EAGLE_MAD):''})}
 }
-function loseJelly(){S.jelly--;pop('젤리 -1',110,250,'#ff6b9d',30)}
+function loseJelly(){S.jelly--;pop('젤리 -1',W-70,150,'#ff6b9d',30)}
 function after(){ // 결과를 보여 준 다음
   if(S.foe>=FOES[S.stage].goal)return cleared();
   if(S.mine>=CAP){
@@ -282,7 +287,7 @@ function menu(){
   mode='menu';newRun();hud();
   overlay('<img src="magpie-poster.svg?v=2" alt="까치와의 전쟁 포스터: 선글라스를 쓴 일둘기 뒤로 까치 무리와 에이야 과장, 독수리 누님이 서 있다">'+
     '<p>평화롭게 사무실에서 각종 젤리를 섭취하던 일둘기.. 그의 평화를 깨는 옆동네 까치들의 희망구들장 사례 넘기기가 계속되는데.. <b>"당하고만 살 수 없지, 공격이 최선의 방어다..!!"</b></p>'+
-    '<div class="how"><b>희망구들장 의뢰</b> 벨이 울리면 까치보다 먼저 전화를 터치! 긴급하지 않은 의뢰, 챗지피티 복붙 의뢰서, 떠넘기기, 되레 화내는 전화에 <b>딱 맞는 답변</b>을 골라 까치에게 돌려보내세요. 광고 전화는 받지 마세요. 내 책상이 의뢰서로 차면 젤리가 줄고, 젤리가 다 떨어지면 <b>야근 확정!</b></div>'+
+    '<div class="how"><b>희망구들장 의뢰</b> 벨이 울리면 까치보다 먼저 전화를 터치! 말도 안 되는 의뢰에 <b>딱 맞는 답변</b>을 골라 까치에게 돌려보내세요. 광고 전화는 받지 마세요. 벨이 안 울릴 때 누르거나 내 책상이 의뢰서로 차면 <b>젤리 -1</b>, 다 떨어지면 <b>야근 확정!</b></div>'+
     '<button id="go" type="button">전쟁 시작</button>');
   $('go').addEventListener('click',()=>{newRun();intro()});
 }
@@ -293,7 +298,7 @@ function intro(){
     snap(()=>{pigeon(62,112,1.35,1);magpie(172,112,1.35*Math.min(1.15,f.size),s);text('VS',118,48,34,'#ffd23f',8,'center',1)},['#f4a261','#e9c46a','#8ecae6','#cdb4db','#e76f51','#c1121f'][s]));
   hold($('go'));$('go').addEventListener('click',play);
 }
-function play(){$('ov').hidden=true;mode='play';hud();const a=document.activeElement;if(a&&a.blur)a.blur()}
+function play(){$('ov').hidden=true;mode='play';S.since=clock;hud();const a=document.activeElement;if(a&&a.blur)a.blur()}
 function cleared(){
   const s=S.stage,b=200*(s+1);mode='over';S.score+=b;hud();buzz(200);
   if(s===FOES.length-1)return win(b);
