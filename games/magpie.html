@@ -75,12 +75,12 @@ function ro(w){const c=w.charCodeAt(w.length-1)-0xAC00,k=c%28;return w+(k&&k!==8
 // goal: 까치 책상에 쌓아야 하는 의뢰서, grab: 까치가 전화를 낚아채는 시간(초), think: 사유 고를 시간(초)
 // fake: 가짜 벨 확률, fool: 까치가 가짜 벨에 속을 확률, sly: 가짜 벨도 진짜처럼 빨간불로 울림
 const FOES=[
-  {name:'까치 막내',goal:4,grab:1.45,think:9.5,fake:.2,fool:.8,size:1,hi:'저 오늘 첫 출근인데요, 전화는 제가 받으면 되나요?',cry:'선배님, 어떡하죠…?'},
-  {name:'까치 대리',goal:5,grab:1.18,think:8.1,fake:.25,fool:.5,size:1.05,hi:'희망구들장 건이요? 비둘기 쪽으로 넘겨 드릴게요.',cry:'이거 원래 제 일 아닌데…'},
-  {name:'까치 팀장',goal:5,grab:1,think:7,fake:.3,fool:.35,size:1.1,hi:'우리 팀은 넘기기만 합니다. 받는 건 안 해요.',cry:'팀 회의 소집하세요!'},
-  {name:'까치 과장',goal:6,grab:.87,think:6.1,fake:.32,fool:.25,size:1.15,sly:true,hi:'협조 요청이라고 쓰고 떠넘기기라고 읽지요.',cry:'허허, 이거 곤란한데.'},
-  {name:'까치 부장',goal:6,grab:.78,think:5.4,fake:.35,fool:.15,size:1.2,sly:true,hi:'나 때는 말이야, 벨 울리기 전에 넘겼어.',cry:'내가 이 나이에 의뢰서를…'},
-  {name:'까치 관장',goal:7,grab:.71,think:4.9,fake:.36,fool:.1,size:1.28,sly:true,hi:'일둘기 선생, 이 동네 의뢰는 전부 그쪽 겁니다.',cry:'내, 내가 관장인데!'}
+  {name:'까치 막내',goal:4,grab:1.45,think:9.5,fake:.2,fool:.8,size:1,hi:'선배님들이 의뢰는 무조건 비둘기한테 넘기면 된대요. 완전 쉽네요!',cry:'어? 넘기면 끝이라고 했는데…'},
+  {name:'까치 대리',goal:5,grab:1.18,think:8.1,fake:.25,fool:.5,size:1.05,hi:'또 의뢰예요? 비둘기복지관으로 돌리면 1분 컷이죠.',cry:'1분 컷은 제가 당했네요…'},
+  {name:'까치 팀장',goal:5,grab:1,think:7,fake:.3,fool:.35,size:1.1,hi:'우리 팀 떠넘기기 성공률 100%예요. 이번에도 비둘기 차지죠!',cry:'우리 팀 성공률이…!'},
+  {name:'까치 과장',goal:6,grab:.87,think:6.1,fake:.32,fool:.25,size:1.15,sly:true,hi:'협조 요청이라고 쓰고, 비둘기한테 떠넘기기라고 읽지요. 허허.',cry:'허허, 제가 협조하게 됐네요.'},
+  {name:'까치 부장',goal:6,grab:.78,think:5.4,fake:.35,fool:.15,size:1.2,sly:true,hi:'나 때는 말이야, 벨 울리기도 전에 비둘기한테 다 넘겼어!',cry:'내가 이 나이에 의뢰서를…'},
+  {name:'까치 관장',goal:7,grab:.71,think:4.9,fake:.36,fool:.1,size:1.28,sly:true,hi:'일둘기 선생, 이 동네 의뢰는 전부 비둘기복지관 겁니다. 각오하세요!',cry:'내, 내가 관장인데!'}
 ];
 const CAP=3;        // 내 책상이 이만큼 차면 젤리를 하나 먹고 버팀
 const JELLY_MAX=5;
