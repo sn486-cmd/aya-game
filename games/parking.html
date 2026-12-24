@@ -49,7 +49,7 @@ button{font:400 21px "Black Han Sans",sans-serif;background:var(--accent);color:
   <div class="ov" id="ov"></div>
 </div>
 <div id="pad" hidden aria-label="이동 조이스틱"><div id="base"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 7l8 10H42zM50 93l8-10H42zM7 50l10-8v16zM93 50l-10-8v16z" fill="#1d1a14"/></svg><div id="knob"></div></div></div>
-<script src="../common.js?v=6"></script>
+<script src="../common.js?v=7"></script>
 <script>
 (function(){ // { } 블록으로 감싸면 구형 사파리(iOS 16)가 안쪽 변수를 못 찾으니 꼭 함수로 감쌀 것
 const W=480,H=720,C=32,COLS=15,ROWS=21,TOP=48; // 위 48px는 안내 띠, 아래는 15x21칸
@@ -269,27 +269,27 @@ addEventListener('keydown',e=>{
   if(held.indexOf(k)<0)held.push(k);if(!e.repeat)queued=k;
 });
 addEventListener('keyup',e=>{const k=KEY[e.code];held=held.filter(v=>v!==k)});
-addEventListener('blur',()=>{held=[];stick=null});
+addEventListener('blur',()=>{held=[];queued=null;padEnd()}); // 창을 벗어나면 손을 뗀 것으로 봄
 // 캔버스 좌표. 그림은 안내 띠(TOP)만큼 내려 그리므로 2스테이지 판정에서는 TOP을 뺀다
 function pos(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
 cv.addEventListener('pointerdown',e=>{
   if(mode!=='play')return;
   e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}
   const q=pos(e);
-  if(M.type===2){drop();M.pid=e.pointerId;q.y-=TOP;grab(q)}else stick={x:q.x,y:q.y,cx:q.x,cy:q.y,dir:-1};
+  if(M.type===2){drop();M.pid=e.pointerId;q.y-=TOP;grab(q)}else if(!stick)stick={id:e.pointerId,x:q.x,y:q.y,cx:q.x,cy:q.y,dir:-1};
 });
 cv.addEventListener('pointermove',e=>{
   if(mode!=='play')return;
   const q=pos(e);
   if(M.type===2){q.y-=TOP;if(e.pointerId===M.pid)slide(q);return}
-  if(!stick)return;
+  if(!stick||stick.id!==e.pointerId)return;
   const dx=q.x-stick.x,dy=q.y-stick.y,l=Math.hypot(dx,dy);
   stick.cx=q.x;stick.cy=q.y;
   if(l>14){const n=Math.abs(dx)>Math.abs(dy)?(dx>0?0:1):(dy>0?2:3);if(n!==stick.dir){stick.dir=n;queued=n}}
   if(l>46){stick.x=q.x-dx/l*46;stick.y=q.y-dy/l*46}
 });
-const release=e=>{stick=null;if(M&&M.type===2&&e.pointerId===M.pid)drop()};
-cv.addEventListener('pointerup',release);cv.addEventListener('pointercancel',release);
+const release=e=>{if(stick&&stick.id===e.pointerId)stick=null;if(M&&M.type===2&&e.pointerId===M.pid)drop()};
+['pointerup','pointercancel','lostpointercapture'].forEach(t=>cv.addEventListener(t,release));
 document.addEventListener('touchmove',e=>{if(e.target===cv&&e.cancelable)e.preventDefault()},{passive:false});
 
 // 하단 조이스틱 (터치 기기의 1, 3스테이지)
@@ -310,7 +310,7 @@ pad.addEventListener('pointerdown',e=>{
   stick={pad:true,dir:-1,alt:-1};padMove(e);
 });
 pad.addEventListener('pointermove',e=>{if(e.pointerId===padId)padMove(e)});
-['pointerup','pointercancel'].forEach(t=>pad.addEventListener(t,e=>{if(e.pointerId===padId)padEnd()}));
+['pointerup','pointercancel','lostpointercapture'].forEach(t=>pad.addEventListener(t,e=>{if(e.pointerId===padId)padEnd()}));
 pad.addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
 pad.addEventListener('contextmenu',e=>e.preventDefault());
 
@@ -632,8 +632,9 @@ function draw(){
   text(G.stage+'스테이지 · '+hint(),14,21,17,'#fff','left');text(Math.ceil(M.time)+'초',W-14,21,21,f<.25?'#ff8fa3':'#ffd23f','right');
 }
 function loop(ts){
+  requestAnimationFrame(loop); // 먼저 예약해서, 한 프레임에 오류가 나도 게임이 멈추지 않게
   const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
-  update(dt);draw();requestAnimationFrame(loop);
+  update(dt);ctx.setTransform(dpr,0,0,dpr,0,0);draw();
 }
 function fit(){
   const joy=touch&&$('ov').hidden&&M&&M.type!==2;

@@ -70,7 +70,7 @@ footer{text-align:center;font-size:13px;opacity:.75;padding:0 16px 30px}
   </section>
 </main>
 <footer>비둘기 월드 · 기록은 공용 랭킹에 저장돼요</footer>
-<script src="common.js?v=6"></script>
+<script src="common.js?v=7"></script>
 <script>
 (function(){
   var ART={
@@ -103,7 +103,7 @@ footer{text-align:center;font-size:13px;opacity:.75;padding:0 16px 30px}
   var tabs=document.getElementById('tabs'),cur=null,seq=0;
   tabs.innerHTML=PW.ORDER.map(function(id){return '<button role="tab" data-g="'+id+'" aria-selected="false">'+PW.GAMES[id].title+'</button>'}).join('');
   function sel(id){
-    if(!PW.GAMES[id])id='pigeon';
+    if(PW.ORDER.indexOf(id)<0)id='pigeon';
     cur=id;var my=++seq;
     Array.prototype.forEach.call(tabs.querySelectorAll('button'),function(b){b.setAttribute('aria-selected',b.getAttribute('data-g')===id?'true':'false')});
     document.getElementById('rsrc').textContent='불러오는 중…';
