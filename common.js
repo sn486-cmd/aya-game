@@ -14,9 +14,10 @@
     // minV: 이 게임을 받아 주는 랭킹 스크립트 버전
     parking:  { title: '상둘기의 주차전쟁', url: 'games/parking.html', minV: 3, fmt: function (s) { return Math.round(s) + '점'; } },
     boxes:    { title: '찬둘기의 위태위태 후원품 상자 쌓기', url: 'games/boxes.html', minV: 3, fmt: function (s) { return Math.round(s) + '상자'; } },
-    dream:    { title: '장둘기의 꿈', url: 'games/dream.html', minV: 3, fmt: function (s) { return Math.round(s) + '점'; } }
+    dream:    { title: '장둘기의 꿈', url: 'games/dream.html', minV: 3, fmt: function (s) { return Math.round(s) + '점'; } },
+    magpie:   { title: '까치와의 전쟁', url: 'games/magpie.html', minV: 3, fmt: function (s) { return Math.round(s) + '점'; } }
   };
-  var ORDER = ['pigeon', 'bookcafe', 'ring', 'club', 'parking', 'boxes', 'dream'];
+  var ORDER = ['pigeon', 'bookcafe', 'ring', 'club', 'parking', 'boxes', 'dream', 'magpie'];
 
   // ---- 작은 도구들 ----
   function esc(v) {

@@ -11,6 +11,7 @@
 | 상둘기의 주차전쟁 | `games/parking.html` | 해결한 민원 + 남은 시간 |
 | 찬둘기의 위태위태 후원품 상자 쌓기 | `games/boxes.html` | 쌓은 상자 수 + 딱 맞춤 콤보 보너스(+2~+5) |
 | 장둘기의 꿈 | `games/dream.html` | 부순 양 + 클리어, 시간, 라이프 보너스 |
+| 까치와의 전쟁 | `games/magpie.html` (포스터 `games/magpie-poster.svg`) | 떠넘긴 의뢰 + 속도, 콤보, 승리 보너스 |
 
 - `index.html`: 첫 화면 (게임 선택, 게임별 TOP 10)
 - `common.js`: 게임 목록, 공용 랭킹(구글 시트), 게임오버/랭킹 등록 화면
