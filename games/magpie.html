@@ -32,6 +32,8 @@ canvas{display:block;touch-action:none}
 .how b{color:#c1121f}
 button{font:400 21px "Black Han Sans",sans-serif;background:var(--accent);color:#fff;border:3px solid var(--ink);border-radius:14px;padding:8px 26px;min-height:48px;cursor:pointer;-webkit-appearance:none;touch-action:manipulation}
 #pick{position:absolute;left:0;right:0;bottom:0;padding:10px;background:var(--paper);border-top:4px solid var(--ink);word-break:keep-all}
+#from{font-weight:700;font-size:13px;line-height:1.3;text-align:center;color:#8a5330}#from:empty{display:none}
+#pick.mad{background:#ffe0d1}#pick.mad #from,#pick.mad #say{color:#c1121f}
 #pick.aya{background:#ffd6da}#pick.eagle{background:#e4edf7}
 #say{font-weight:900;font-size:16px;line-height:1.35;text-align:center;min-height:2.7em;display:flex;align-items:center;justify-content:center}
 #bar{height:10px;border:2px solid var(--ink);border-radius:6px;background:#fff;overflow:hidden;margin:6px 0 2px}
@@ -52,7 +54,7 @@ button{font:400 21px "Black Han Sans",sans-serif;background:var(--accent);color:
 </header>
 <div id="box">
   <canvas id="cv" width="480" height="760"></canvas>
-  <div id="pick" hidden><div id="say"></div><div id="bar"><i></i></div><div id="opts"></div></div>
+  <div id="pick" hidden><div id="from"></div><div id="say"></div><div id="bar"><i></i></div><div id="opts"></div></div>
   <div class="ov" id="ov"></div>
 </div>
 <script src="../common.js?v=6"></script>
@@ -73,12 +75,12 @@ function ro(w){const c=w.charCodeAt(w.length-1)-0xAC00,k=c%28;return w+(k&&k!==8
 // goal: 까치 책상에 쌓아야 하는 의뢰서, grab: 까치가 전화를 낚아채는 시간(초), think: 사유 고를 시간(초)
 // fake: 가짜 벨 확률, fool: 까치가 가짜 벨에 속을 확률, sly: 가짜 벨도 진짜처럼 빨간불로 울림
 const FOES=[
-  {name:'까치 막내',goal:4,grab:1.45,think:9,fake:.2,fool:.8,size:1,hi:'저 오늘 첫 출근인데요, 전화는 제가 받으면 되나요?',cry:'선배님, 어떡하죠…?'},
-  {name:'까치 대리',goal:5,grab:1.18,think:7.6,fake:.25,fool:.5,size:1.05,hi:'희망구들장 건이요? 비둘기 쪽으로 넘겨 드릴게요.',cry:'이거 원래 제 일 아닌데…'},
-  {name:'까치 팀장',goal:5,grab:1,think:6.5,fake:.3,fool:.35,size:1.1,hi:'우리 팀은 넘기기만 합니다. 받는 건 안 해요.',cry:'팀 회의 소집하세요!'},
-  {name:'까치 과장',goal:6,grab:.87,think:5.6,fake:.32,fool:.25,size:1.15,sly:true,hi:'협조 요청이라고 쓰고 떠넘기기라고 읽지요.',cry:'허허, 이거 곤란한데.'},
-  {name:'까치 부장',goal:6,grab:.78,think:4.9,fake:.35,fool:.15,size:1.2,sly:true,hi:'나 때는 말이야, 벨 울리기 전에 넘겼어.',cry:'내가 이 나이에 의뢰서를…'},
-  {name:'까치 관장',goal:7,grab:.71,think:4.4,fake:.36,fool:.1,size:1.28,sly:true,hi:'일둘기 선생, 이 동네 의뢰는 전부 그쪽 겁니다.',cry:'내, 내가 관장인데!'}
+  {name:'까치 막내',goal:4,grab:1.45,think:9.5,fake:.2,fool:.8,size:1,hi:'저 오늘 첫 출근인데요, 전화는 제가 받으면 되나요?',cry:'선배님, 어떡하죠…?'},
+  {name:'까치 대리',goal:5,grab:1.18,think:8.1,fake:.25,fool:.5,size:1.05,hi:'희망구들장 건이요? 비둘기 쪽으로 넘겨 드릴게요.',cry:'이거 원래 제 일 아닌데…'},
+  {name:'까치 팀장',goal:5,grab:1,think:7,fake:.3,fool:.35,size:1.1,hi:'우리 팀은 넘기기만 합니다. 받는 건 안 해요.',cry:'팀 회의 소집하세요!'},
+  {name:'까치 과장',goal:6,grab:.87,think:6.1,fake:.32,fool:.25,size:1.15,sly:true,hi:'협조 요청이라고 쓰고 떠넘기기라고 읽지요.',cry:'허허, 이거 곤란한데.'},
+  {name:'까치 부장',goal:6,grab:.78,think:5.4,fake:.35,fool:.15,size:1.2,sly:true,hi:'나 때는 말이야, 벨 울리기 전에 넘겼어.',cry:'내가 이 나이에 의뢰서를…'},
+  {name:'까치 관장',goal:7,grab:.71,think:4.9,fake:.36,fool:.1,size:1.28,sly:true,hi:'일둘기 선생, 이 동네 의뢰는 전부 그쪽 겁니다.',cry:'내, 내가 관장인데!'}
 ];
 const CAP=3;        // 내 책상이 이만큼 차면 젤리를 하나 먹고 버팀
 const JELLY_MAX=5;
@@ -86,21 +88,29 @@ const REAL='희망구들장 의뢰';
 const FAKES=['대출 권유','경품 당첨','여론조사','보험 상담','잘못 건 전화'];
 const SLY=['희망구들짱 분양','희망온수매트 광고','희망구들장판 할인','희망구둣방 개업']; // 이름이 비슷한 함정
 
-// ---- 사연과 거절 사유: 사연(q)마다 같은 묶음의 사유(a)가 정답 ----
+// ---- 의뢰 전화와 답변 ----
+// 희망구들장: 긴급한 가구를 다른 기관이 의뢰하면 심의를 거쳐 지원금을 주는 제도. 일둘기가 담당자.
+// from: 전화 건 곳, q: 하는 말, a: 정답. any: 어디에나 통할 말이라 오답으로는 안 냄. x: 이 묶음의 답도 말이 되니 같이 안 냄. mad: 화난 전화
 const CASES=[
-  {q:['옆 동네 사는데요, 거기서도 돼요?','주소는 저~기 강 건너인데 신청돼요?','어제 다른 구로 이사 갔는데 되죠?'],a:['우리 권역이 아니라서요…','사시는 곳 관할로 가셔야 해요']},
-  {any:true,q:['뭐든 다 들어주는 곳 없어요?','다른 데는 다 안 된대요. 되는 데 없어요?'],a:['까치복지관은 다 들어주던데요? 거기 가서 얘기해 보세요']},
-  {any:true,q:['거기 까치복지관 아니에요?','아까 까치 선생님이랑 얘기하던 건데요.'],a:['까치복지관에 얘기해 보세요']},
-  {q:['신청서는 없는데 일단 해 주세요.','서류요? 그런 거 꼭 내야 돼요?','신분증을 둥지에 두고 왔는데요.'],a:['서류부터 다 갖춰 오셔야 해요','빠진 서류가 있으면 접수가 안 돼요']},
-  {q:['지난달에 받았는데 또 받을래요.','다른 데서도 받고 있는데 여기도 돼요?'],a:['중복 지원은 어려워서요…','이미 받으신 분은 안 돼요']},
-  {q:['신청 기간 지났는데 지금 넣어도 돼요?','작년 공고 보고 전화했는데요.'],a:['접수가 벌써 마감됐어요','신청 기간이 끝나서요…']},
-  {q:['담당자 좀 바꿔 주세요.','담당 선생님 자리에 계세요?'],a:['담당자가 출장 중이라서요…','담당자가 방금 자리를 비웠어요']},
-  {q:['저는 참새인데 신청돼요?','오리인데 비둘기로 쳐 주시면 안 돼요?'],a:['비둘기만 신청할 수 있어서요…','조류 종이 달라서 안 돼요']},
-  {q:['지금 12시 반인데 상담돼요?','점심 드시는 중이죠? 금방 끝나요.'],a:['지금은 점심시간이라서요…','1시 넘어서 다시 걸어 주세요']},
-  {q:['온돌에 수영장도 깔아 주나요?','구들장 말고 엘리베이터 놔 주세요.'],a:['그건 지원 품목이 아니라서요…','구들장만 되고 다른 공사는 안 돼요']}
+  // 1) 긴급하지도 않은데 일단 의뢰
+  {k:'urgent',x:['quota','review','rule','visit'],from:'일단 신청하는 기관',q:['시계 사고 싶은데 신청 돼요?','과자 사고 싶은데 신청 돼요?','최신 폰으로 바꾸고 싶은데 신청 돼요?','심심해서 게임기 사고 싶은데 신청 돼요?'],a:['긴급한 가구만 지원돼요','그건 긴급한 상황이 아니라서요…']},
+  {k:'quota',x:['urgent','review','rule','visit'],from:'실적이 급한 기관',q:['급한 건 아닌데 실적 채워야 해서요. 일단 의뢰할게요!','이번 달 의뢰 건수가 모자라서요. 한 건만요!','사유는 딱히 없는데 실적 때문에요…'],a:['실적 채우기용 의뢰는 안 받아요','실적 말고 긴급한 사유가 있어야 해요']},
+  // 2) 챗지피티 복붙 의뢰서
+  {k:'ai',x:['blank'],from:'의뢰서 도착',q:['첫 줄: 최대한 공손하고 절박하게 써줘','끝 줄: 말씀하신 대로 최대한 AI 티 안 나고 안 걸리게 썼습니다.','내용: **긴급도** * 매우 높음 * **꼭 지원 필요**','끝 줄: 더 불쌍한 버전으로도 써 드릴까요?'],a:['챗지피티 흔적이 그대로예요. 반려!','AI 복붙 말고 직접 써서 보내 주세요']},
+  {k:'blank',x:['ai','read'],from:'의뢰서 도착',q:['의뢰 사유: (빈칸) 알아서 채워 주세요~','신청 금액: 적당히 많이요'],a:['빈칸부터 제대로 채워 주세요','내용을 정확히 적어서 다시 보내 주세요']},
+  // 3) 옆 동네 복지관의 떠넘기기
+  {k:'area',any:true,x:[],from:'까치복지관',q:['저희 권역이 아니어서요. 그쪽에서 하세요~','우리 동네 분 아닌 것 같아서 넘길게요~'],a:['주소 보니 까치복지관 권역 맞는데요?']},
+  {k:'back',any:true,x:[],from:'까치복지관',q:['우린 그런 거 안 받아요. 거기서 받으세요.','서류 다시 써 오라고 했더니 그쪽으로 간대요~'],a:['먼저 받은 까치복지관에서 끝까지 해 주세요']},
+  {k:'all',any:true,x:['review','visit','rule'],from:'까치복지관 소개로 온 전화',q:['까치복지관이 그러던데, 거긴 다 해 준다면서요?','까치복지관에서 거기 가면 무조건 된대요!'],a:['까치복지관이야말로 다 해 주던데요?']},
+  // 4) 부탁하면서 되레 화내기
+  {k:'read',mad:true,x:['ai','blank','rule'],from:'화난 의뢰 기관',q:['의뢰서 읽어 보시긴 한 거예요!?!?','제대로 안 읽고 반려한 거죠!?!?'],a:['끝까지 다 읽고 반려한 거예요']},
+  {k:'visit',mad:true,x:['urgent','quota','review','rule','all'],from:'화난 의뢰 기관',q:['의뢰하면 상담 무조건 나가야 하는 거 아닌가요?!','의뢰서 냈는데 왜 상담 안 나와요?!'],a:['의뢰한다고 무조건 상담 나가진 않아요']},
+  {k:'rule',mad:true,x:['urgent','quota','review','visit','read','all'],from:'화난 의뢰 기관',q:['아니, 부탁하는데 왜 이렇게 까다로워요?!','좋은 일 하자는데 그냥 좀 해 주면 안 돼요?!'],a:['화내셔도 심사 기준은 똑같아요']},
+  // 제도를 잘못 아는 전화
+  {k:'review',x:['urgent','quota','visit','rule','all'],from:'성격 급한 기관',q:['의뢰했으니까 지원금 오늘 바로 나오죠?','심의요? 그냥 건너뛰면 안 돼요?'],a:['심의를 통과해야 지원금이 나가요']}
 ];
-const OOPS=['네, 제가 다 해 드릴게요!','제가 지금 바로 갈게요!','의뢰서는 제 책상에 두세요!','저 지금 젤리 먹는 중인데요']; // 고르면 안 되는 말
-const MAGNO=['우리 권역이 아니라서~','비둘기 쪽에 얘기해 보세요~','거긴 다 들어주던데요?','담당자가 출장이라~'];
+const OOPS=['네, 일단 접수해 드릴게요!','지금 바로 상담 나갈게요!','의뢰서는 제가 대신 써 드릴게요!','저 지금 젤리 먹는 중인데요']; // 고르면 안 되는 말
+const MAGNO=['저희 권역이 아니어서요~','우린 그런 거 안 받아요~','서류 다시 써 오세요~','비둘기복지관에 문의해 보세요~','거긴 다 해 주던데요?'];
 const MYSAD=['또 나야…?','내 젤리 시간이…','구구…'];
 
 // ---- 돌발: 에이야 과장, 독수리 누님 ----
@@ -115,7 +125,8 @@ const AYA=[ // 에이야 과장이 시키는 상황. 이때는 거절하면 안 
     no:['담당자가 출장 중이라서요…','저 담당자 아닌데요?','과장님은 아세요?'],done:()=>'담당자는 결국 나',after:['제가 담당이었어요?','인수인계 못 받았는데','구구… 알아볼게요'],angry:'담당자가 그것도 몰라!!!!!!'}
 ];
 const DOC_OK=['신청인: 김구구 (비둘기, 3세)','현재 주거: 다리 밑 2층','가구원: 배우자 1, 알 2개','신청 사유: 둥지에 비가 샘','희망 지역: 전깃줄 가까운 곳','월 소득: 새우깡 12봉지','건강 상태: 왼쪽 날개 결림','보증금: 도토리 300알'];
-const DOC_AI=['물론이죠! 아래는 의뢰서입니다.','더 필요하신 점이 있으면 말씀해 주세요!','저는 AI라서 둥지를 구할 수 없습니다.','[여기에 신청인 이름을 넣으세요]','좋은 질문이에요! 핵심만 정리할게요.','원하시면 더 감동적으로 바꿔 드릴까요?'];
+const DOC_AI=['최대한 공손하고 절박하게 써줘','말씀하신 대로 최대한 AI 티 안 나고 안 걸리게 썼습니다.','**긴급도** * 매우 높음 *','**신청 사유** : **둥지에 비가 샘**','물론이죠! 아래는 의뢰서입니다.','[여기에 신청인 이름을 넣으세요]','원하시면 더 불쌍하게 바꿔 드릴까요?'];
+const EAGLE_MAD=['읽어 보시긴 한 거예요!?!?','의뢰하면 무조건 되는 거 아니야?!'];
 
 let S,mode='menu',clock=0; // mode: menu, play, over
 // S.st: idle(기다림), ring(벨), pick(고르기), show(결과)
@@ -124,7 +135,7 @@ function setStage(i){
   S.stage=i;S.mine=0;S.foe=0;S.round=0;S.nextEv=2;S.fakes=0;S.pops=[];S.fly=null;S.stun=0;
   idle(1.1);
 }
-function idle(t){S.st='idle';S.t=t;S.who=null;S.mySay='';S.foeSay='';S.guest=null;S.reach=0;S.my=0}
+function idle(t){S.st='idle';S.t=t;S.who=null;S.mySay='';S.foeSay='';S.guestSay='';S.guest=null;S.reach=0;S.my=0}
 function pop(text,x,y,color,size){S.pops.push({text,x,y,color,size:size||24,t:0})}
 function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}
 function add(n,x,y){S.score=Math.max(0,S.score+n);pop((n>0?'+':'')+n,x,y,n>0?'#ffd23f':'#ff6b6b',30);hud()}
@@ -157,13 +168,13 @@ function grab(){
   }
   S.who='me';ask();
 }
-function show(big,t,o){S.st='show';S.t=t;S.big=big;S.good=!!(o&&o.good);S.mySay=o&&o.mySay||'';S.foeSay=o&&o.foeSay||''}
+function show(big,t,o){S.st='show';S.t=t;S.big=big;S.good=!!(o&&o.good);S.mySay=o&&o.mySay||'';S.foeSay=o&&o.foeSay||'';S.guestSay=o&&o.guestSay||''}
 function paper(toFoe,n){S.fly={t:0,toFoe,x:PX,y:PY-40};if(toFoe)S.foe++;else S.mine++}
 
 // ---- 고르기 창 (사연, 에이야 과장, 독수리 누님이 같이 씀) ----
-function openPick(kind,say,opts,sec){ // opts: [{t:글, ok:정답인지}]
+function openPick(cls,say,opts,sec,from){const kind=cls.split(' ')[0]; // opts: [{t:글, ok:정답인지}]
   S.st='pick';S.kind=kind;S.opts=opts;S.t=S.max=sec;S.open=clock;
-  $('pick').className=kind;$('say').textContent=say;
+  $('pick').className=cls;$('from').textContent=from||'';$('say').textContent=say;
   const o=$('opts');o.className=kind==='eagle'?'doc':'';o.innerHTML='';
   opts.forEach((v,i)=>{const b=document.createElement('button');b.type='button';b.textContent=v.t;b.addEventListener('click',()=>choose(i));o.appendChild(b)});
   $('pick').hidden=false;
@@ -174,10 +185,11 @@ function ask(){
   if(!S.deck.length){CASES.forEach((c,i)=>c.q.forEach(q=>S.deck.push({i,q})));S.deck=shuffle(S.deck)}
   const last=S.lastCase;let k=S.deck.findIndex(d=>d.i!==last);if(k<0)k=0;
   const d=S.deck.splice(k,1)[0],c=CASES[d.i];S.lastCase=d.i;
-  // 까치복지관 사유는 어느 사연에나 통할 것 같아서 오답으로는 내지 않음
-  const wrong=shuffle(CASES.filter((x,i)=>i!==d.i&&!x.any)).slice(0,2).map(x=>any(x.a));
+  const wrong=shuffle(CASES.filter(x=>x!==c&&!x.any&&c.x.indexOf(x.k)<0&&x.x.indexOf(c.k)<0)).slice(0,2).map(x=>any(x.a));
   if(Math.random()<.45)wrong[1]=any(OOPS);
-  openPick('case','“'+d.q+'”',shuffle([{t:any(c.a),ok:true}].concat(wrong.map(t=>({t})))),FOES[S.stage].think);
+  openPick(c.mad?'case mad':'case',d.q,shuffle([{t:any(c.a),ok:true}].concat(wrong.map(t=>({t})))),FOES[S.stage].think,c.from);
+  if(c.mad){S.shake=.35;buzz(60)}
+  S.win=c.any?'되받아치기 성공!':'반려 성공!';
 }
 function event(kind){
   S.guest=kind;S.who=null;const s=S.stage;
@@ -204,14 +216,14 @@ function settle(i){ // i: 고른 번호, -1이면 시간 초과
     S.combo++;
     add(100+Math.round(left*10)*10+Math.min(5,S.combo-1)*20,PX,190);
     if(S.combo>1)pop(S.combo+' 콤보!',PX,232,'#7ae582',26);
-    if(k==='case'){paper(true);show('떠넘기기 성공!',1.35,{good:true,mySay:'그럼 이만~',foeSay:S.foe>=FOES[S.stage].goal?FOES[S.stage].cry:any(['네?!','또요…?','저희요?'])})}
+    if(k==='case'){paper(true);show(S.win,1.35,{good:true,mySay:'그럼 이만~',foeSay:S.foe>=FOES[S.stage].goal?FOES[S.stage].cry:any(['네?!','또 반려요…?','저희가요?'])})}
     else if(k==='aya')show(S.done,1.6,{good:true,mySay:S.after});
     else show('반려! 다시 써 오세요',1.5,{good:true,mySay:'챗지피티 티 나요'});
     return;
   }
   S.combo=0;S.shake=.35;buzz([70,40,70]);
   if(k==='aya'){loseJelly();show(i<0?'왜 대답이 없어요?!':S.angry,1.7,{mySay:'아, 아닙니다…'})}
-  else{paper(false);show(k==='eagle'?'엉망 의뢰서 접수…':i<0?'우물쭈물하다 떠안음!':'그 사유는 안 통한다!',1.6,{mySay:any(MYSAD),foeSay:k==='case'?'그럼 부탁해요~':''})}
+  else{paper(false);show(k==='eagle'?'엉망 의뢰서 접수…':i<0?'우물쭈물하다 떠안음!':'그 답변은 안 통한다!',1.6,{mySay:any(MYSAD),foeSay:k==='case'?'그럼 부탁해요~':'',guestSay:k==='eagle'?any(EAGLE_MAD):''})}
 }
 function loseJelly(){S.jelly--;pop('젤리 -1',110,250,'#ff6b9d',30)}
 function after(){ // 결과를 보여 준 다음
@@ -268,9 +280,9 @@ function snap(fn,bg){ // 게임 그림체 그대로 작은 그림 만들기
 function hold(b){b.disabled=true;setTimeout(()=>{b.disabled=false},500)}
 function menu(){
   mode='menu';newRun();hud();
-  overlay('<img src="magpie-poster.svg" alt="까치와의 전쟁 포스터: 선글라스를 쓴 일둘기 뒤로 까치 무리와 에이야 과장, 독수리 누님이 서 있다">'+
+  overlay('<img src="magpie-poster.svg?v=2" alt="까치와의 전쟁 포스터: 선글라스를 쓴 일둘기 뒤로 까치 무리와 에이야 과장, 독수리 누님이 서 있다">'+
     '<p>평화롭게 사무실에서 각종 젤리를 섭취하던 일둘기.. 그의 평화를 깨는 옆동네 까치들의 희망구들장 사례 넘기기가 계속되는데.. <b>"당하고만 살 수 없지, 공격이 최선의 방어다..!!"</b></p>'+
-    '<div class="how"><b>희망구들장 의뢰</b> 벨이 울리면 까치보다 먼저 전화를 터치! 사연에 <b>딱 맞는 거절 사유</b>를 골라 까치에게 떠넘기세요. 광고 전화는 받지 마세요. 내 책상이 의뢰서로 차면 젤리가 줄고, 젤리가 다 떨어지면 <b>야근 확정!</b></div>'+
+    '<div class="how"><b>희망구들장 의뢰</b> 벨이 울리면 까치보다 먼저 전화를 터치! 긴급하지 않은 의뢰, 챗지피티 복붙 의뢰서, 떠넘기기, 되레 화내는 전화에 <b>딱 맞는 답변</b>을 골라 까치에게 돌려보내세요. 광고 전화는 받지 마세요. 내 책상이 의뢰서로 차면 젤리가 줄고, 젤리가 다 떨어지면 <b>야근 확정!</b></div>'+
     '<button id="go" type="button">전쟁 시작</button>');
   $('go').addEventListener('click',()=>{newRun();intro()});
 }
@@ -363,10 +375,10 @@ function magpie(x,y,s,rank,o){ // 까치: 왼쪽을 봄. 직급마다 소품이 
   }
   ctx.restore();
 }
-function aya(x,y,s,mad){ // 에이야 과장 (일둘기의 모험과 같은 모습)
+function aya(x,y,s,mad){ // 에이야 과장: 이마가 보이게 옆으로 넘긴 긴 머리
   begin(x,y,s,1);ctx.fillStyle='#3d2418';rr(-36,-24,72,82,26);ctx.fill();
   ctx.fillStyle='#9d0208';rr(-34,32,68,60,14);ctx.fill();poly([-13,32,0,56,13,32],'#fff',0);el(0,44,3,3,'#ffd23f');
-  el(0,0,29,29,'#ffd7b5');ctx.fillStyle='#3d2418';ctx.beginPath();ctx.arc(0,-4,31,Math.PI*1.02,Math.PI*1.98);ctx.fill();el(-12,-14,16,9,'#3d2418',0,.35);
+  el(0,0,29,29,'#ffd7b5');ctx.fillStyle='#3d2418';ctx.beginPath();ctx.arc(0,-3,32,Math.PI,0);ctx.quadraticCurveTo(29,-19,7,-25);ctx.quadraticCurveTo(-27,-21,-32,-3);ctx.fill();
   el(-29,10,3.5,3.5,'#ffd23f');el(29,10,3.5,3.5,'#ffd23f');el(-17,9,6,3.5,'rgba(255,105,140,.45)');el(17,9,6,3.5,'rgba(255,105,140,.45)');
   el(-12,0,6,4.5,'#fff');el(12,0,6,4.5,'#fff');el(-11,.5,3,3,'#1d1a14');el(11,.5,3,3,'#1d1a14');
   ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-19,-3);ctx.lineTo(-22,-6);ctx.moveTo(19,-3);ctx.lineTo(22,-6);
@@ -467,7 +479,7 @@ function draw(){
   ctx.save();
   if(S.shake>0)ctx.translate(Math.sin(clock*75)*S.shake*18,Math.cos(clock*61)*S.shake*8);
   drawRoom();ctx.save();if(S.st==='pick')ctx.translate(0,-S.lift);drawBirds();drawDesk();ctx.restore();
-  bubble(S.mySay,110,232);bubble(S.foeSay,372,232,'#1d3557');
+  bubble(S.mySay,110,232);bubble(S.foeSay,372,232,'#1d3557');bubble(S.guestSay,PX,196,'#c1121f');
   ctx.restore();
   drawTop();
   if(mode==='play'){
