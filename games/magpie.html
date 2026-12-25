@@ -13,7 +13,8 @@ html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",-apple-system,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
 header{max-width:520px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;padding:8px 12px 6px;padding-top:calc(8px + env(safe-area-inset-top))}
 header a{color:#fff;font-weight:900;font-size:14px;text-decoration:none;border:2px solid #fff;border-radius:10px;padding:4px 8px;white-space:nowrap}
-h1{font:400 22px/1.05 "Black Han Sans",sans-serif;margin:0 10px;flex:1 1 auto;color:#fff;white-space:nowrap}
+h1{font:400 22px/1.05 "Black Han Sans",sans-serif;margin:0 10px;flex:1 1 auto;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:400px){h1{font-size:18px}}
 #hud{font-weight:900;font-size:15px;color:#fff;white-space:nowrap}
 #box{position:relative;margin:0 auto;border:4px solid var(--ink);border-radius:18px;overflow:hidden;box-shadow:6px 6px 0 var(--ink);width:300px;height:475px;background:#e8dcc4}
 canvas{display:block;touch-action:none}
@@ -58,6 +59,7 @@ button{font:400 21px "Black Han Sans",sans-serif;background:var(--accent);color:
   <div class="ov" id="ov"></div>
 </div>
 <script src="../common.js?v=7"></script>
+<script src="../bgm.js?v=1"></script>
 <script>
 (function(){ // { } 블록으로 감싸면 구형 사파리(iOS 16)가 안쪽 변수를 못 찾으니 꼭 함수로 감쌀 것
 const W=480,H=760,DESK=400,PX=240,PY=560; // DESK: 책상 윗선, PX/PY: 전화기 가운데
@@ -227,7 +229,7 @@ const DOC_OK=['신청인: 김구구 (비둘기, 3세)','현재 주거: 다리 �
 const DOC_AI=['최대한 공손하고 절박하게 써줘','말씀하신 대로 최대한 AI 티 안 나고 안 걸리게 썼습니다.','**긴급도** * 매우 높음 *','**신청 사유** : **둥지에 비가 샘**','물론이죠! 아래는 의뢰서입니다.','[여기에 신청인 이름을 넣으세요]','원하시면 더 불쌍하게 바꿔 드릴까요?'];
 const EAGLE_MAD=['읽어 보시긴 한 거예요!?!?','의뢰하면 무조건 되는 거 아니야?!'];
 
-let S,mode='menu',clock=0; // mode: menu, play, over
+let S,mode='menu',clock=0,tune='mg0'; // mode: menu, play, over
 // S.st: idle(기다림), ring(벨), pick(고르기), show(결과)
 function newRun(){S={stage:0,jelly:3,score:0,combo:0,max:0,deck:[],pops:[],shake:0,ev:rand(2),ayaN:rand(3)};setStage(0)}
 function setStage(i){
@@ -380,7 +382,7 @@ function snap(fn,bg){ // 게임 그림체 그대로 작은 그림 만들기
 // 연타하던 손가락이 바로 넘겨 버리지 않게 잠깐 막음
 function hold(b){b.disabled=true;setTimeout(()=>{b.disabled=false},500)}
 function menu(){
-  mode='menu';newRun();hud();
+  mode='menu';tune='mg0';newRun();hud();
   overlay('<img src="magpie-poster.svg?v=2" alt="까치와의 전쟁 포스터: 선글라스를 쓴 일둘기 뒤로 까치 무리와 에이야 과장, 독수리 누님이 서 있다">'+
     '<p>평화롭게 사무실에서 각종 젤리를 섭취하던 일둘기.. 그의 평화를 깨는 옆동네 까치들의 희망구들장 사례 넘기기가 계속되는데.. <b>"당하고만 살 수 없지, 공격이 최선의 방어다..!!"</b></p>'+
     '<div class="how"><b>희망구들장 의뢰</b> 벨이 울리면 까치보다 먼저 전화를 터치! 말도 안 되는 의뢰에 <b>딱 맞는 핑계</b>를 골라 라이벌 까치복지관에 떠넘기세요. 광고 전화를 받거나, 헛손질하거나, 내 책상이 꽉 차면 <b>젤리 -1</b>, 다 떨어지면 <b>야근 확정!</b></div>'+
@@ -388,7 +390,7 @@ function menu(){
   $('go').addEventListener('click',()=>{newRun();intro()});
 }
 function intro(){
-  mode='over';const f=FOES[S.stage],s=S.stage;
+  mode='over';const f=FOES[S.stage],s=S.stage;tune='mg'+(s+1);
   overlay('<h2>'+(s+1)+'차전 · '+f.name+'</h2><div class="call">“'+f.hi+'”</div><p>까치 책상에 의뢰서 <b>'+f.goal+'장</b>을 쌓으면 승리!'+
     (s===2?'<br>이제 까치가 받는 척 속임수를 써요.':s===3?'<br>가짜 전화도 빨간불로 울려요. 화면의 글자를 꼭 읽으세요!':s===5?'<br>마지막 상대예요!':'')+'</p><button id="go" type="button">한판 붙기</button>','',
     snap(()=>{pigeon(62,112,1.35,1);magpie(172,112,1.35*Math.min(1.15,f.size),s);text('VS',118,48,34,'#ffd23f',8,'center',1)},['#f4a261','#e9c46a','#8ecae6','#cdb4db','#e76f51','#c1121f'][s]));
@@ -396,7 +398,7 @@ function intro(){
 }
 function play(){$('ov').hidden=true;mode='play';S.since=clock;hud();const a=document.activeElement;if(a&&a.blur)a.blur()}
 function cleared(){
-  const s=S.stage,b=200*(s+1);mode='over';S.score+=b;hud();buzz(200);
+  const s=S.stage,b=200*(s+1);mode='over';tune='clear';S.score+=b;hud();buzz(200);
   if(s===FOES.length-1)return win(b);
   const got=S.jelly<JELLY_MAX;if(got)S.jelly++;
   overlay('<h2>'+FOES[s].name+' 격파!</h2><div class="call">“'+FOES[s].cry+'”</div><p>승리 보너스 +'+b+'점'+(got?'<br>젤리 +1 (남은 젤리 '+S.jelly+'개)':'<br>젤리가 가득해요!')+'</p><button id="go" type="button">다음 상대 '+FOES[s+1].name+'</button>','win',
@@ -405,13 +407,13 @@ function cleared(){
 }
 function record(){if(S.score>best){best=S.score;try{localStorage.setItem('magpie-best',best)}catch(e){}}}
 function lose(){
-  mode='over';record();const n=FOES[S.stage].name;
+  mode='over';tune='lose';record();const n=FOES[S.stage].name;
   overlay('<h2>야근 확정…</h2><div class="call">“일둘기 선생님, 이것도 부탁드려요~”</div><p>'+n+'에게 밀려 젤리가 다 떨어졌어요.<br>'+S.score.toLocaleString()+'점 (최고 '+best.toLocaleString()+'점)</p><button id="go" type="button">'+(S.score>0?'기록 남기기':'다시 하기')+'</button>','bad',
     snap(()=>{pile(60,146,7,1);pile(178,146,8,1);pigeon(118,112,1.4,1,{sad:true});text('PM 11:59',178,26,20,'#ffd23f',5)},'#495a80'));
   finish((S.stage+1)+'차전 '+n+'에게 패배','야근 확정…',n+'에게 밀렸어요.');
 }
 function win(){
-  const b=S.jelly*300;S.score+=b;hud();record();
+  tune='win';const b=S.jelly*300;S.score+=b;hud();record();
   overlay('<h2>까치와의 전쟁, 승리!</h2><div class="call">“내, 내가 관장인데!”</div><p>일둘기가 평화로운 젤리 시간을 되찾았어요.<br>남은 젤리 '+S.jelly+'개 보너스 +'+b+'점<br><b>'+S.score.toLocaleString()+'점</b> (최고 '+best.toLocaleString()+'점)</p><button id="go" type="button">기록 남기기</button>','win',
     snap(()=>{pigeon(100,112,1.6,1,{cool:true});for(let i=0;i<6;i++)jelly(150+(i%3)*28,136-Math.floor(i/3)*24,1.1,i)},'#8fd3f4'));
   finish('까치 관장 격파','까치와의 전쟁, 승리!','까치 6명을 모두 이겼어요!');
@@ -596,7 +598,10 @@ let last=0;
 function loop(ts){
   requestAnimationFrame(loop); // 먼저 예약해서, 한 프레임에 오류가 나도 게임이 멈추지 않게
   const dt=Math.min(.033,(ts-last)/1000||0);last=ts;
-  update(dt);ctx.setTransform(dpr,0,0,dpr,0,0);draw();
+  update(dt);
+  // 상대마다 다른 음악, 에이야 과장이 오면 잠깐 바뀜. tune은 사이사이 안내 화면의 음악
+  BGM.play(mode!=='play'?tune:S.guest==='aya'?'aya':'mg'+(S.stage+1));
+  ctx.setTransform(dpr,0,0,dpr,0,0);draw();
 }
 function fit(){
   const hd=document.querySelector('header').offsetHeight;
