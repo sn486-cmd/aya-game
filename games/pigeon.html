@@ -11,9 +11,10 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",-apple-system,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
-header{max-width:520px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px 6px;padding-top:calc(8px + env(safe-area-inset-top))}
+header{max-width:520px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 12px 6px;padding-top:calc(8px + env(safe-area-inset-top))}
 header a{color:var(--ink);font-weight:900;font-size:14px;text-decoration:none;border:2px solid var(--ink);border-radius:10px;padding:4px 8px;white-space:nowrap}
 h1{font:400 22px/1.05 "Black Han Sans",sans-serif;margin:0;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:400px){h1{font-size:18px}}
 #hud{display:flex;gap:10px;font-weight:900;font-size:15px;white-space:nowrap}
 #lives{color:var(--accent);letter-spacing:1px}
 #box{position:relative;margin:0 auto;border:4px solid var(--ink);border-radius:18px;overflow:hidden;background:#8fd3f4;box-shadow:6px 6px 0 var(--ink);width:300px;height:475px}
@@ -54,6 +55,7 @@ button{font:400 22px "Black Han Sans",sans-serif;background:var(--accent);color:
   </div>
 </div>
 <script src="../common.js?v=7"></script>
+<script src="../bgm.js?v=1"></script>
 <script>
 (function(){ // { } 블록으로 감싸면 구형 사파리(iOS 16)가 안쪽 변수를 못 찾으니 꼭 함수로 감쌀 것
 const W=480,H=760;
@@ -359,6 +361,7 @@ function loop(ts){
   requestAnimationFrame(loop); // 먼저 예약해서, 한 프레임에 오류가 나도 게임이 멈추지 않게
   const dt=Math.min(.033,(ts-last)/1000||0);last=ts;
   if(S.run)update(dt);
+  BGM.play(S.run?'pg'+S.stage:over?'lose':'pg0'); // 단계마다 다른 배경음악
   ctx.setTransform(dpr,0,0,dpr,0,0);draw();
 }
 function start(){reset();end();$('start').hidden=true;over=false}

@@ -13,7 +13,8 @@ html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",-apple-system,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
 header{max-width:520px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;padding:8px 12px 6px;padding-top:calc(8px + env(safe-area-inset-top))}
 header a{color:#fff;font-weight:900;font-size:14px;text-decoration:none;border:2px solid #fff;border-radius:10px;padding:4px 8px;white-space:nowrap}
-h1{font:400 22px/1.05 "Black Han Sans",sans-serif;margin:0 10px;flex:1 1 auto;color:#fff;white-space:nowrap}
+h1{font:400 22px/1.05 "Black Han Sans",sans-serif;margin:0 10px;flex:1 1 auto;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:400px){h1{font-size:18px}}
 #hud{font-weight:900;font-size:15px;color:#fff;white-space:nowrap}
 #box{position:relative;margin:0 auto;border:4px solid var(--ink);border-radius:18px;overflow:hidden;box-shadow:6px 6px 0 var(--ink);width:300px;height:400px;background:#dfe7e2}
 canvas{display:block;width:100%;height:100%;touch-action:none}
@@ -56,6 +57,7 @@ button.up:disabled{background:#cfd8d3;color:#56615b}
 </div>
 <div id="shop"><button id="up" type="button" disabled>도구 업그레이드</button></div>
 <script src="../common.js?v=7"></script>
+<script src="../bgm.js?v=1"></script>
 <script>
 (function(){ // { } 블록으로 감싸면 구형 사파리(iOS 16)가 안쪽 변수를 못 찾으니 꼭 함수로 감쌀 것
 const W=480,H=640,FLOOR=432;
@@ -98,7 +100,7 @@ const ASK=['기안 써오세요!','업체 계약 어떻게 됐어요?'];
 const PEEK=['음?','…?','흠.'];
 const CATCH=['장둘기 씨, 지금 뭐 하세요?!','딱 걸렸어요!','그 손에 든 거 뭐예요?!'];
 
-let S,mode='menu',clock=0; // mode: menu, play, clear, boss, bossEnd, over
+let S,mode='menu',clock=0,tune='dr0'; // mode: menu, play, clear, boss, bossEnd, over
 function guard(id,s){return {id,st:'away',t:gapOf(s)*(id===1?.7:1.1),line:'',ask:false,since:0}}
 function newRun(){
   S={stage:0,lives:3,score:0,pts:0,tool:0,hits:0,lastHit:-1,swing:0,safe:0,bits:[],pops:[],shake:0,clearT:0,askN:rand(2)};
@@ -216,7 +218,7 @@ const PIC={
 };
 function overlay(html,cls){const o=$('ov');o.className='ov'+(cls?' '+cls:'');o.innerHTML=html;o.hidden=false;o.scrollTop=0}
 function menu(){
-  mode='menu';newRun();shop();
+  mode='menu';tune='dr0';newRun();shop();
   overlay(PIC.start+'<h2>장둘기의 꿈</h2><p>지하 1층 기계실에서 일하는 장둘기에게는 오랜 소원이 있어요! 그건 바로 <b>복지관 무너뜨리기!</b> 1번 비둘기와 2번 비둘기에게 걸리지 않고 복지관을 무사히 무너뜨려 봐요.</p>'+
     '<div class="how">'+(touch?'화면을 연타하면':'클릭이나 스페이스바를 연타하면')+' 벽을 부숴요. 1번, 2번 비둘기가 <b>쳐다볼 때는 멈추세요!</b> 부술 때 들키면 라이프가 줄고, 0이 되면 실직해요. 포인트를 모아 숟가락에서 중장비까지 업그레이드하세요. 숟가락으로 팔 때는 시간이 조금씩 늘어나요. 한 층을 다 부수면 그 층의 <b>보스</b>가 나타나요!</div>'+
     '<button id="go" type="button">숟가락 들기</button>');
@@ -224,7 +226,7 @@ function menu(){
 }
 function play(){$('ov').hidden=true;mode='play';shop();const a=document.activeElement;if(a&&a.blur)a.blur()}
 function cleared(){ // 벽을 다 부순 뒤: 업그레이드하고 보스전으로
-  mode='over';const s=S.stage,b=BOSSES[s],last=s===STAGES.length-1;shop();
+  mode='over';tune='clear';const s=S.stage,b=BOSSES[s],last=s===STAGES.length-1;shop();
   overlay((last?PIC.clear:'<img class="boss" src="'+portrait(s)+'" alt="'+b.name+'">')+'<h2>'+(last?'북카페 와르르!<br>그런데 뭔가 수상하다…':STAGES[s].name+' 와르르!<br>보스 '+b.name)+'</h2>'+
     (last||s===0?'':'<div class="call">“'+b.moves[0].say+'”</div>')+
     '<p>라이프 ♥ '+S.lives+'개 · +'+S.bonus+'P · 시간 +'+S.timeBonus+'점</p>'+
@@ -233,11 +235,12 @@ function cleared(){ // 벽을 다 부순 뒤: 업그레이드하고 보스전으
   upgradeButton();hold($('go'));$('go').addEventListener('click',last?reveal:startBoss);
 }
 function reveal(){ // 5층: 일둘기의 흑막 공개
+  tune='mg0';
   overlay('<img class="boss" src="'+portrait(5)+'" alt="선글라스를 쓴 일둘기"><div class="plot"><p>사실 일둘기는..</p><p><b>1번 2번 둘기의 이중스파이였다..</b></p><p>일둘기는 장둘기의 꿈을 낱낱이 고했다...</p><p>장둘기는 참을 수 없다!</p><p><b>배수구 뚜껑부터 던지자!</b></p></div><button id="go" type="button">배수구 뚜껑 던지기</button>','dark');
   hold($('go'));$('go').addEventListener('click',startBoss);
 }
 function bossCleared(){
-  mode='over';const s=S.stage,b=BOSSES[s];shop();
+  mode='over';tune='clear';const s=S.stage,b=BOSSES[s];shop();
   if(s===STAGES.length-1)return win();
   overlay(PIC.clear+'<h2>'+b.name+' 물리침!</h2><div class="call">“'+b.cry+'”</div><p>보너스 라이프 +1 (♥ '+S.lives+'개)<br>보스 +'+S.bonus+'P · 빠른 승리 +'+S.timeBonus+'점</p>'+
     '<button class="up" id="up2" type="button"></button><div class="call">다음은 '+STAGES[s+1].name+'</div><button id="go" type="button">계속 부수기</button>','clear');
@@ -252,12 +255,12 @@ function hold(b){b.disabled=true;setTimeout(()=>{b.disabled=false},600)}
 function record(){if(S.score>best){best=S.score;try{localStorage.setItem('dream-best',best)}catch(e){}}}
 function lose(why){
   const n=STAGES[S.stage].name+(mode==='boss'?' 보스전':'');
-  mode='over';record();shop();
+  mode='over';tune='lose';record();shop();
   overlay(PIC.bad+'<h2>장둘기, 실직…</h2><div class="call">'+why+'</div><p>'+n+'에서 꿈이 멈췄어요.<br>'+S.score.toLocaleString()+'점 (최고 '+best.toLocaleString()+'점)</p><button id="go" type="button">'+(S.score>0?'기록 남기기':'다시 하기')+'</button>','bad');
   finish(n+'에서 실직','장둘기, 실직…',why);
 }
 function win(){
-  const b=S.lives*300;S.score+=b;record();shop();
+  tune='win';const b=S.lives*300;S.score+=b;record();shop();
   overlay(PIC.win+'<h2>복지관 와르르!<br>꿈은 이루어진다</h2><p>이중스파이 일둘기까지 물리치고, 장둘기가 드디어 복지관을 무너뜨렸어요!<br>남은 라이프 '+S.lives+'개 보너스 +'+b+'점</p><div class="call">'+S.score.toLocaleString()+'점 (최고 '+best.toLocaleString()+'점)</div><button id="go" type="button">기록 남기기</button>','win');
   finish('복지관 붕괴 성공','꿈은 이루어진다!','장둘기가 복지관을 무너뜨렸어요!');
 }
@@ -741,7 +744,10 @@ let last=0;
 function loop(ts){
   requestAnimationFrame(loop); // 먼저 예약해서, 한 프레임에 오류가 나도 게임이 멈추지 않게
   const dt=Math.min(.033,(ts-last)/1000||0);last=ts;
-  update(dt);ctx.setTransform(dpr,0,0,dpr,0,0);draw();
+  update(dt);
+  // 층마다, 보스마다 다른 음악. tune은 사이사이 안내 화면의 음악
+  BGM.play(mode==='boss'||mode==='bossEnd'?'db'+(S.stage+1):mode==='play'||mode==='clear'?'dr'+(S.stage+1):tune);
+  ctx.setTransform(dpr,0,0,dpr,0,0);draw();
 }
 function fit(){
   const hd=document.querySelector('header').offsetHeight+$('shop').offsetHeight+16;

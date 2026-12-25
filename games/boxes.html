@@ -14,6 +14,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",-apple-s
 header{max-width:520px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;padding:8px 12px 6px;padding-top:calc(8px + env(safe-area-inset-top))}
 header a{color:var(--ink);font-weight:900;font-size:14px;text-decoration:none;border:2px solid var(--ink);border-radius:10px;padding:4px 8px;white-space:nowrap}
 h1{font:400 17px/1.1 "Black Han Sans",sans-serif;margin:0 8px;flex:1 1 auto;word-break:keep-all}
+@media(max-width:400px){h1{font-size:15px}}
 #hud{font-weight:900;font-size:15px;white-space:nowrap}
 #box{position:relative;margin:0 auto;border:4px solid var(--ink);border-radius:18px;overflow:hidden;box-shadow:6px 6px 0 var(--ink);width:300px;height:475px;background:#cfeaf5}
 canvas{display:block;width:100%;height:100%;touch-action:none}
@@ -41,6 +42,7 @@ button{font:400 21px "Black Han Sans",sans-serif;background:var(--accent);color:
   <div class="ov" id="ov"></div>
 </div>
 <script src="../common.js?v=7"></script>
+<script src="../bgm.js?v=1"></script>
 <script>
 (function(){ // { } 블록으로 감싸면 구형 사파리(iOS 16)가 안쪽 변수를 못 찾으니 꼭 함수로 감쌀 것
 const W=480,H=760,BW=112,BH=56,FLOOR=92; // FLOOR: 화면 아래에서 바닥까지
@@ -297,7 +299,10 @@ let last=0;
 function loop(ts){
   requestAnimationFrame(loop); // 먼저 예약해서, 한 프레임에 오류가 나도 게임이 멈추지 않게
   const dt=Math.min(.033,(ts-last)/1000||0);last=ts;
-  update(dt);ctx.setTransform(dpr,0,0,dpr,0,0);draw();
+  update(dt);
+  const n=S.boxes.length; // 높이 쌓을수록 위태로운 음악, 무너지는 동안은 조용히
+  BGM.play(mode==='menu'?'bx0':mode==='over'?'lose':mode==='crash'?null:n<10?'bx1':n<20?'bx2':n<30?'bx3':'bx4');
+  ctx.setTransform(dpr,0,0,dpr,0,0);draw();
 }
 function fit(){
   const hd=document.querySelector('header').offsetHeight;

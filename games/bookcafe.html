@@ -106,6 +106,7 @@ main{max-width:980px;margin:0 auto;padding:8px 16px 40px}
 </section>
 </main>
 <script src="../common.js?v=7"></script>
+<script src="../bgm.js?v=1"></script>
 <script>
 (function(){ // { } 블록으로 감싸면 구형 사파리(iOS 16)가 안쪽 변수를 못 찾으니 꼭 함수로 감쌀 것
 const KEY='bookcafe-mixups-v1';
@@ -215,7 +216,7 @@ function next(){
   let q,tries=0;
   do{q=makeQ();tries++}while(q.kind+q.show===game.prev&&tries<6);
   game.prev=q.kind+q.show;game.q=q;game.i++;game.locked=false;game.p=newPerson();
-  chips();
+  chips();BGM.play(game.i<5?'bc1':game.i<9?'bc2':'bc3'); // 손님이 얼마 안 남을수록 바쁜 음악
   const tag={serve:'뭐가 나올까?',reverse:'원래 뭘 시켰지?',double:'더블 착오 · 점수 1.5배'}[q.kind];
   const say={
     serve:`"${esc(q.show)} 한 잔 주세요!"`,
@@ -264,7 +265,7 @@ function answer(idx){
 }
 function end(){
   cancelAnimationFrame(raf);
-  const g=game;game.done=true;
+  const g=game;game.done=true;BGM.play(g.correct>=7?'win':'bc0');
   if(g.score>best){best=g.score;save()}
   const c=g.correct;
   const r=c>=9?['북카페 명예 바리스타','이제 주문서 없이도 다 알아요.']:c>=7?['착오 해독가','웬만한 착오는 눈치채요.']:c>=4?['주말 단골','조금만 더 오면 다 외워요.']:['처음 온 손님','괜찮아요, 책이 재밌으면 됐죠.'];
@@ -293,7 +294,7 @@ document.addEventListener('keydown',e=>{
 
 try{best=+localStorage.getItem(KEY+'-best')||0}catch(e){}
 $('#introCups').innerHTML=cup('핫 캐모마일')+'<span class="arrow">→</span><span class="arrow" style="font-size:64px;padding-bottom:6px">?</span>';
-chips();
+chips();BGM.play('bc0');
 })();
 </script>
 </body>
