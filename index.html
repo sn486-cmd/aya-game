@@ -53,7 +53,7 @@ footer button{font:inherit;font-weight:700;color:inherit;background:none;border:
 .news li b{display:block}
 .news .kind{flex:none;margin-right:10px;padding:1px 9px;font-size:13px;font-weight:900;background:var(--gold);border:2px solid var(--ink);border-radius:999px}
 .news .ok{display:block;width:100%;min-height:48px;font:400 20px "Black Han Sans",sans-serif;background:var(--accent);color:#fff;border:3px solid var(--ink);border-radius:12px;cursor:pointer;-webkit-appearance:none}
-.news .never{display:block;margin:4px auto 0;min-height:44px;padding:0 12px;font:inherit;font-size:14px;color:inherit;background:none;border:0;text-decoration:underline;cursor:pointer}
+.news .today{display:block;margin:4px auto 0;min-height:44px;padding:0 12px;font:inherit;font-size:14px;color:inherit;background:none;border:0;text-decoration:underline;cursor:pointer}
 .news button:focus-visible{outline:3px solid #1d6fd1;outline-offset:2px}
 </style>
 </head>
@@ -97,7 +97,7 @@ footer button{font:inherit;font-weight:700;color:inherit;background:none;border:
       <li><span class="kind">개선</span><div><b>전체 게임</b>조작과 랭킹 등록이 더 안정적이에요.</div></li>
     </ul>
     <button type="button" class="ok" id="newsOk">확인</button>
-    <button type="button" class="never" id="newsNever">다시 보지 않기</button>
+    <button type="button" class="today" id="newsToday">오늘 다시 보지 않기</button>
   </div>
 </div>
 <script src="common.js?v=7"></script>
@@ -157,13 +157,15 @@ footer button{font:inherit;font-weight:700;color:inherit;background:none;border:
 })();
 </script>
 <script>
-// 패치노트 팝업: 접속할 때 한 번 뜨고, "다시 보지 않기"를 누르면 다음 업데이트까지 안 뜸
+// 패치노트 팝업: 접속할 때 한 번 뜨고, "오늘 다시 보지 않기"를 누르면 그날은 안 뜸
 (function(){
   var VER='2026-12-25b'; // 패치노트를 새로 쓰면 이 값도 바꿀 것
   var KEY='pw-news';
-  var box=document.getElementById('news'),ok=document.getElementById('newsOk'),never=document.getElementById('newsNever'),back=null;
-  function get(store){try{return window[store].getItem(KEY)}catch(e){return null}}
-  function set(store){try{window[store].setItem(KEY,VER)}catch(e){}}
+  var box=document.getElementById('news'),ok=document.getElementById('newsOk'),today=document.getElementById('newsToday'),back=null;
+  // 기기 시각의 날짜까지 함께 저장해서, 자정이 지나거나 새 패치노트가 나오면 다시 뜸
+  function mark(){var d=new Date();return VER+'@'+d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+  function seen(store){try{return window[store].getItem(KEY)===mark()}catch(e){return false}}
+  function set(store){try{window[store].setItem(KEY,mark())}catch(e){}}
   function open(){
     back=document.activeElement;
     box.hidden=false;
@@ -178,16 +180,16 @@ footer button{font:inherit;font-weight:700;color:inherit;background:none;border:
     if(back&&back.focus)back.focus();
   }
   ok.addEventListener('click',close);
-  never.addEventListener('click',function(){set('localStorage');close()});
+  today.addEventListener('click',function(){set('localStorage');close()});
   box.addEventListener('click',function(e){if(e.target===box)close()});
   document.addEventListener('keydown',function(e){
     if(box.hidden)return;
     if(e.key==='Escape')close();
-    else if(e.key==='Tab'){e.preventDefault();(document.activeElement===ok?never:ok).focus()}
+    else if(e.key==='Tab'){e.preventDefault();(document.activeElement===ok?today:ok).focus()}
   });
   document.getElementById('newsOpen').addEventListener('click',open);
   // 랭킹을 보러 온 링크(#rank-...)에서는 가리지 않음
-  if(!/^#rank-/.test(location.hash)&&get('localStorage')!==VER&&get('sessionStorage')!==VER)open();
+  if(!/^#rank-/.test(location.hash)&&!seen('localStorage')&&!seen('sessionStorage'))open();
 })();
 </script>
 </body>
