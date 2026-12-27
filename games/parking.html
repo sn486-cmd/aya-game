@@ -52,10 +52,12 @@ button{font:400 21px "Black Han Sans",sans-serif;background:var(--accent);color:
 <div id="pad" hidden aria-label="이동 조이스틱"><div id="base"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 7l8 10H42zM50 93l8-10H42zM7 50l10-8v16zM93 50l-10-8v16z" fill="#1d1a14"/></svg><div id="knob"></div></div></div>
 <script src="../common.js?v=7"></script>
 <script src="../bgm.js?v=1"></script>
+<script src="../sfx.js?v=1"></script>
 <script>
 (function(){ // { } 블록으로 감싸면 구형 사파리(iOS 16)가 안쪽 변수를 못 찾으니 꼭 함수로 감쌀 것
 const W=480,H=720,C=32,COLS=15,ROWS=21,TOP=48; // 위 48px는 안내 띠, 아래는 15x21칸
 const $=id=>document.getElementById(id);
+const sfx=SFX.use('parking'); // 이 게임의 효과음 (sfx.js)
 const cv=$('cv'),ctx=cv.getContext('2d');
 const dpr=Math.min(2,window.devicePixelRatio||1);
 cv.width=W*dpr;cv.height=H*dpr;ctx.scale(dpr,dpr);
@@ -124,18 +126,18 @@ function menu(){
   button('b1',()=>{G={day:1,stage:1,score:0,cleared:0};intro()});
 }
 function intro(){
-  const i=INFO[G.stage];mode='menu';build();hud();
+  const i=INFO[G.stage];mode='menu';build();hud();sfx('phone');
   overlay(SVG.office+'<h2>'+G.day+'일차 · '+G.stage+'스테이지<br>'+i.t+'</h2><div class="call">'+i.c+'</div><p>'+i.p+'</p><div class="how">'+(G.stage===2?'':moveHow()+' ')+i.h+' 제한 시간 '+M.time+'초!</div><button id="b1" type="button">출동!</button>');
-  button('b1',()=>{$('ov').hidden=true;mode='play';held=[];queued=null;stick=null;fit()});
+  button('b1',()=>{sfx.stop('phone');sfx('go');$('ov').hidden=true;mode='play';held=[];queued=null;stick=null;fit()});
 }
 function clearStage(){
   const bonus=Math.ceil(M.time)*10,gain=500+bonus;
-  G.score+=gain;G.cleared++;mode='result';hud();
+  G.score+=gain;G.cleared++;mode='result';hud();sfx('clear');
   overlay(SVG.stew+'<h2>민원 해결!</h2><div class="call">오늘 점심은 오모리 김치찌개다!<br>이건 라면이 아니라 요리야</div><p>해결 500점 + 남은 시간 '+bonus+'점</p><button id="b1" type="button">'+(G.stage===3?'다음 날 출근':'다음 민원')+'</button>','good');
   button('b1',()=>{if(G.stage===3){G.stage=1;G.day++}else G.stage++;intro()});
 }
 function fail(){
-  mode='result';hud();
+  mode='result';hud();sfx('over');
   if(G.score>best){best=G.score;try{localStorage.setItem('parking-best',best)}catch(e){}}
   overlay(SVG.omu+'<h2>게임 오버</h2><div class="call">오늘 점심은<br>오물오물 오무라이스다..</div><p>시간 안에 민원을 해결하지 못했어요. 해결한 민원 '+G.cleared+'건 · '+G.score+'점</p><button id="b1" type="button">'+(G.score>0?'기록 남기기':'다시 하기')+'</button>','bad');
   button('b1',()=>{
@@ -173,7 +175,7 @@ function updateAya(dt){
       }
       c.w=walker(q[0],q[1]);
     });
-    a.on=true;a.warn=WARN;a.left=ayaStay();
+    sfx('chase');a.on=true;a.warn=WARN;a.left=ayaStay();
     try{if(navigator.vibrate)navigator.vibrate(60)}catch(e){}
     return;
   }
@@ -190,7 +192,7 @@ function updateAya(dt){
   });
   if(a.left<=0){a.on=false;a.wait=ayaGap()}
 }
-function hurt(n){M.safe=1.6;M.lost=n;M.time=Math.max(.1,M.time-n);try{if(navigator.vibrate)navigator.vibrate(120)}catch(e){}}
+function hurt(n){sfx(n>3?'caught':'bump');M.safe=1.6;M.lost=n;M.time=Math.max(.1,M.time-n);try{if(navigator.vibrate)navigator.vibrate(120)}catch(e){}}
 
 // ---- 맵 만들기 ----
 function build(){
@@ -384,21 +386,21 @@ function grab(q){
   if(s&&t&&t.c===s&&clock-t.at<.9&&far(t)<REACH&&(!hit||far(t)<far(hit)))hit=t;
   if(hit){
     M.tap={c:s,d:hit.d,x:hit.x,y:hit.y,at:clock};
-    if(range(s)[hit.d<0?0:1])push(s,hit.d);
+    if(range(s)[hit.d<0?0:1])push(s,hit.d);else sfx('honk');
     return;
   }
   M.tap=null;
-  if(c){c.ox=0;M.selAt=clock;M.sel=c;M.drag={c,q,r:range(c)}}else M.sel=null;
+  if(c){if(c!==s)sfx('select');c.ox=0;M.selAt=clock;M.sel=c;M.drag={c,q,r:range(c)}}else M.sel=null;
 }
 function nudge(k){ // 키보드 방향키로 선택한 차 옮기기
   const s=M.sel,d=k%2?-1:1;
   if(!s||M.drag||(k>1)!==!!s.v)return;
-  if(range(s)[d<0?0:1])push(s,d);
+  if(range(s)[d<0?0:1])push(s,d);else sfx('honk');
 }
 function push(c,n){ // n칸 옮기고 ox로 부드럽게 따라가기
   if(c.v)c.y+=n;else c.x+=n;
-  c.ox-=n;M.moves++;
-  if(c.i===0&&c.x===4&&mode==='play'){mode='exit';M.out=0;M.sel=null}
+  c.ox-=n;M.moves++;sfx('slide',c.n>2?.8:1);
+  if(c.i===0&&c.x===4&&mode==='play'){sfx('drive');mode='exit';M.out=0;M.sel=null}
 }
 function slide(q){
   const d=M.drag;if(!d)return;
@@ -418,23 +420,27 @@ function update(dt){
   clock+=dt;
   if(M&&M.type===2)M.cars.forEach(c=>{if(!M.drag||M.drag.c!==c)c.ox=Math.abs(c.ox)<.01?0:c.ox*Math.pow(.000001,dt)});
   if(mode==='exit'){M.out+=dt;if(M.out>1.3)clearStage();return}
-  if(mode==='talk'){M.talk-=dt;if(M.talk<=0){if(M.found>=2){mode='exit';M.out=0}else mode='play'}return}
+  if(mode==='talk'){M.talk-=dt;if(M.talk<=0){if(M.found>=2){mode='exit';M.out=0;sfx('drive')}else mode='play'}return}
   if(mode!=='play')return;
-  M.time-=dt;
+  const was=Math.ceil(M.time);M.time-=dt;
+  if(M.time>0&&M.time<=5&&Math.ceil(M.time)<was)sfx('tick'); // 5초 남았을 때부터
   if(M.time<=0){M.time=0;if(M.drag)M.drag=null;fail();return}
   if(M.type===2)return;
-  const p=M.p;step(p,WALK,dt,playerNext);
+  const p=M.p,cx=p.x,cy=p.y;step(p,WALK,dt,playerNext);
+  if((p.x!==cx||p.y!==cy)&&(p.x+p.y)%2)sfx('step',.9+Math.random()*.2);
   if(M.type===1){
     M.safe=Math.max(0,M.safe-dt);updateAya(dt);
     M.foes.forEach(f=>{
       step(f,2.6+G.day*.2,dt,foeNext);
       if(!M.safe&&Math.hypot(f.px-p.px,f.py-p.py)<.7)hurt(3)
     });
-    if(p.px===M.goal.x&&p.py===M.goal.y){mode='exit';M.out=0}
+    if(p.px===M.goal.x&&p.py===M.goal.y){mode='exit';M.out=0;sfx('drive')}
   }else if(Math.hypot(M.npc.x-p.px,M.npc.y-p.py)<1.1){
-    M.found++;M.talk=2.6;mode='talk';held=[];queued=null;if(!stick||!stick.pad)stick=null;
+    M.found++;M.talk=2.6;M.heat=0;sfx(M.found>1?'keys':'found');mode='talk';held=[];queued=null;if(!stick||!stick.pad)stick=null;
     p.px=p.x;p.py=p.y;
     if(M.found===1){M.old=M.npc;M.npc=hide(M);G.score+=200;hud()}
+  }else if(M.type===3){ // 주민에게 한 단계 가까워지면 알림
+    const h=heat();if(h>(M.heat||0))sfx('warm',1+h*.12);M.heat=h;
   }
 }
 
@@ -614,13 +620,13 @@ function drawLot(){
     person(88,by+54,'#2a9d8f');text(a[0],W/2+22,by+36,21,'#1d1a14');text(a[1],W/2+22,by+68,21,'#1d1a14');
   }
 }
+function heat(){const d=Math.hypot(M.npc.x-M.p.px,M.npc.y-M.p.py);return d<4?3:d<7?2:d<11?1:0}
 function hint(){
   if(M.aya&&M.aya.on&&mode==='play')return M.aya.list.length>1?'에이야 과장과 스카이 선생님이다!':CHASER.aya.call;
   if(M.type===1)return '차까지 달려가세요!';
   if(M.type===2)return '노란 차를 출구로!';
   if(mode==='exit')return '차단기가 열렸다!';
-  const d=Math.hypot(M.npc.x-M.p.px,M.npc.y-M.p.py);
-  return '주민 찾기 '+M.found+'/2 · '+(d<4?'앗 뜨거워!':d<7?'따뜻해요':d<11?'미지근해요':'차가워요');
+  return '주민 찾기 '+M.found+'/2 · '+['차가워요','미지근해요','따뜻해요','앗 뜨거워!'][heat()];
 }
 function draw(){
   if(!M){ctx.fillStyle='#59616b';ctx.fillRect(0,0,W,H);return}

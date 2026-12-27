@@ -107,6 +107,7 @@ main{max-width:980px;margin:0 auto;padding:8px 16px 40px}
 </main>
 <script src="../common.js?v=7"></script>
 <script src="../bgm.js?v=1"></script>
+<script src="../sfx.js?v=1"></script>
 <script>
 (function(){ // { } 블록으로 감싸면 구형 사파리(iOS 16)가 안쪽 변수를 못 찾으니 꼭 함수로 감쌀 것
 const KEY='bookcafe-mixups-v1';
@@ -124,6 +125,7 @@ const DR={
 };
 const ROUNDS=10, LIMIT=10000, WRONG=50; // WRONG: 틀리거나 시간 초과면 깎이는 점수
 const $=s=>document.querySelector(s);
+const sfx=SFX.use('bookcafe'); // 이 게임의 효과음 (sfx.js)
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}return a};
@@ -216,6 +218,7 @@ function next(){
   let q,tries=0;
   do{q=makeQ();tries++}while(q.kind+q.show===game.prev&&tries<6);
   game.prev=q.kind+q.show;game.q=q;game.i++;game.locked=false;game.p=newPerson();
+  sfx(game.i>1?'guest':'start');
   chips();BGM.play(game.i<5?'bc1':game.i<9?'bc2':'bc3'); // 손님이 얼마 안 남을수록 바쁜 음악
   const tag={serve:'뭐가 나올까?',reverse:'원래 뭘 시켰지?',double:'더블 착오 · 점수 1.5배'}[q.kind];
   const say={
@@ -231,9 +234,10 @@ function next(){
     <div class="fb" id="fb"><p>${q.kind==='reverse'?'받은 음료가 나오게 되는 주문을 골라요.':'카운터에 실제로 올라올 음료를 골라요.'}</p></div></div>`;
   let left=LIMIT,prev=now();
   const tick=()=>{
-    const t=now();left=Math.max(0,left-Math.min(500,t-prev));prev=t; // 전화가 오거나 다른 앱에 다녀온 시간은 빼 줌
+    const t=now(),was=Math.ceil(left/1000);left=Math.max(0,left-Math.min(500,t-prev));prev=t; // 전화가 오거나 다른 앱에 다녀온 시간은 빼 줌
     const bar=$('#bar');if(bar)bar.style.width=(left/LIMIT*100)+'%';
     game.left=left;
+    if(left>0&&left<=3000&&Math.ceil(left/1000)<was)sfx('tick'); // 3초 남았을 때부터 째깍
     if(left<=0)return answer(-1);
     raf=requestAnimationFrame(tick);
   };
@@ -251,6 +255,7 @@ function answer(idx){
   let gain=0,lost=0;
   if(ok){game.combo++;game.correct++;gain=Math.round((100+Math.ceil(game.left/1000)*10+(game.combo>1?(game.combo-1)*20:0))*(q.kind==='double'?1.5:1));game.score+=gain}
   else{game.combo=0;lost=Math.min(WRONG,game.score);game.score-=lost} // 0점 밑으로는 안 내려감
+  sfx(ok?info(q.kind==='reverse'?q.show:q.ans).t:idx<0?'late':'wrong'); // 따뜻한 음료는 김, 차가운 음료는 얼음 소리
   chips();
   const mixed=q.kind==='serve'?q.ans!==q.show:true;
   $('#who').innerHTML=person(game.p,ok?'happy':'puzzled');
@@ -265,7 +270,7 @@ function answer(idx){
 }
 function end(){
   cancelAnimationFrame(raf);
-  const g=game;game.done=true;BGM.play(g.correct>=7?'win':'bc0');
+  const g=game;game.done=true;sfx(g.correct>=7?'good':'end');BGM.play(g.correct>=7?'win':'bc0');
   if(g.score>best){best=g.score;save()}
   const c=g.correct;
   const r=c>=9?['북카페 명예 바리스타','이제 주문서 없이도 다 알아요.']:c>=7?['착오 해독가','웬만한 착오는 눈치채요.']:c>=4?['주말 단골','조금만 더 오면 다 외워요.']:['처음 온 손님','괜찮아요, 책이 재밌으면 됐죠.'];

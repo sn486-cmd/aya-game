@@ -132,9 +132,11 @@ h1{font:400 22px/1.05 "Black Han Sans",sans-serif;margin:0 10px;flex:1 1 auto;co
 </div>
 <script src="../common.js?v=7"></script>
 <script src="../bgm.js?v=1"></script>
+<script src="../sfx.js?v=1"></script>
 <script>
 (function(){ // { } 블록으로 감싸면 구형 사파리(iOS 16)가 안쪽 변수를 못 찾으니 꼭 함수로 감쌀 것
 const $=id=>document.getElementById(id);
+const sfx=SFX.use('club'); // 이 게임의 효과음 (sfx.js)
 // time: 작업 완료까지 걸리는 초. 동아리마다 다름
 const CLUBS=[
   {id:'ramen',name:'라면부',color:'#ff9f1c',time:3,unlock:0,item:'라면',food:true,
@@ -226,18 +228,18 @@ function spawnReq(){
   const ci=open[Math.floor(Math.random()*open.length)];
   const c=CLUBS[ci],p=patience()+(c.time-3)*1.2; // 오래 걸리는 일은 더 기다려 줌
   G.reqs.push({id:++G.uid,ci,left:p,max:p});
-  say(c.lines[Math.floor(Math.random()*c.lines.length)]);
+  sfx('order');say(c.lines[Math.floor(Math.random()*c.lines.length)]);
   buildReqs();
 }
 function tapClub(i){
   if(!running)return;
   const k=G.clubs[i],c=k.c,el=$('cl'+i);
-  if(!k.open){toast(c.unlock+'점이 되면 창설돼요');return}
+  if(!k.open){sfx('busy');toast(c.unlock+'점이 되면 창설돼요');return}
   if(k.stock>0){
     const ri=G.reqs.findIndex(r=>r.ci===i);
     if(ri>=0){
       const r=G.reqs[ri];G.reqs.splice(ri,1);k.stock--;k.safe=G.t+.5;
-      G.combo++;G.served++;
+      G.combo++;G.served++;sfx('deliver',Math.pow(2,Math.min(7,G.combo-1)/12)); // 콤보가 이어질수록 높은 소리
       const gain=100+Math.ceil(r.left/r.max*50)+Math.min(10,G.combo-1)*10;
       G.score+=gain;
       say(['오~ 역시 우리 동아리!','이거지~ 고마워','빠르네? 다음 것도 부탁해',c.food?'음~ 이 맛이야':'덕분에 살았다~'][Math.floor(Math.random()*4)],'happy');
@@ -247,14 +249,14 @@ function tapClub(i){
     }
     wrong(i);return;
   }
-  if(k.working){toast(c.name+'는 이미 일하는 중!');return}
+  if(k.working){sfx('busy');toast(c.name+'는 이미 일하는 중!');return}
   if(G.t<k.safe&&!G.reqs.some(r=>r.ci===i))return; // 방금 전달한 뒤의 연타로 일이 시작되지 않게
   startJob(k);
 }
 function wrong(i){ // 주문하지 않은 것을 전달: 만든 것은 사라지고 감점 + 콤보 끊김. 총점이 0점 아래로 내려가면 라이프 1개를 잃고 0점부터 다시
   const k=G.clubs[i],el=$('cl'+i);
   if(G.hearts<=0||G.t<k.safe)return; // 방금 전달했거나 주문이 막 사라진 순간의 연타는 봐줌
-  k.safe=G.t+.5;k.stock--;
+  k.safe=G.t+.5;k.stock--;sfx('wrong');
   const under=G.score<WRONG;
   G.score=under?0:G.score-WRONG;if(under)G.hearts--;G.combo=0;G.wrong++;hud();
   el.className='club bad';setTimeout(()=>{el.className='club'},300);
@@ -263,11 +265,12 @@ function wrong(i){ // 주문하지 않은 것을 전달: 만든 것은 사라지
   try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}
 }
 function startJob(k){
+  sfx(k.c.id); // 동아리마다 다른 작업 소리
   k.working=true;k.prog=0;k.dur=k.c.time*(1+k.fat/100);k.fat=Math.min(100,k.fat+24);
 }
 function checkUnlock(){
   G.clubs.forEach(k=>{
-    if(!k.open&&G.score>=k.c.unlock){k.open=true;toast('새 동아리 창설! '+k.c.name);say(k.c.name+' 만들었어~ 다들 들어와!','happy')}
+    if(!k.open&&G.score>=k.c.unlock){k.open=true;sfx('open');toast('새 동아리 창설! '+k.c.name);say(k.c.name+' 만들었어~ 다들 들어와!','happy')}
   });
 }
 function update(dt){
@@ -280,7 +283,7 @@ function update(dt){
   for(let j=G.reqs.length-1;j>=0;j--){
     const r=G.reqs[j];r.left-=dt;
     if(r.left<=0){
-      G.reqs.splice(j,1);G.hearts--;G.combo=0;G.missed++;changed=true;G.clubs[r.ci].safe=G.t+.8;
+      G.reqs.splice(j,1);G.hearts--;G.combo=0;G.missed++;changed=true;G.clubs[r.ci].safe=G.t+.8;sfx('late');
       say(CLUBS[r.ci].item+' 아직이야? 됐어, '+(CLUBS[r.ci].food?'안 먹어!':'내가 하고 만다!'),'mad');
       try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}
     }
@@ -288,7 +291,7 @@ function update(dt){
   if(changed){buildReqs();hud()}
   // 동아리 작업
   G.clubs.forEach(k=>{
-    if(k.working){k.prog+=dt;if(k.prog>=k.dur){k.working=false;k.stock++;k.prog=0}}
+    if(k.working){k.prog+=dt;if(k.prog>=k.dur){k.working=false;k.stock++;k.prog=0;sfx('done')}}
     else k.fat=Math.max(0,k.fat-9*dt);
   });
   if(G.hearts<=0)finish();
@@ -324,7 +327,7 @@ function loop(ts){
   BGM.play(running?(open<4?'cl1':open<6?'cl2':'cl3'):G.hearts<=0?'lose':'cl0');
 }
 function finish(){
-  running=false;render();
+  running=false;render();sfx('over');
   let best=0;try{best=+localStorage.getItem('club-best')||0}catch(e){}
   if(G.score>best){best=G.score;try{localStorage.setItem('club-best',best)}catch(e){}}
   say('남양주로 따라와..','mad');
@@ -341,7 +344,7 @@ function finish(){
 }
 function start(){
   newGame();buildClubs();buildReqs();hud();say('동아리원들 다 모였지? 오늘도 잘 부탁해~');
-  $('start').hidden=true;running=true;
+  $('start').hidden=true;running=true;sfx('start');
 }
 $('clubs').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)tapClub(+b.getAttribute('data-i'))});
 $('go').addEventListener('click',start);
