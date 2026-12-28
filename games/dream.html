@@ -106,7 +106,7 @@ const FIX_FROM=2;   // 나타나기 시작하는 스테이지(2 = 3단계인 2�
 const FIX_WAIT=1.1; // 마지막으로 부순 뒤 이만큼(초) 쉬면 나타남
 const FIX_BEAT=.45; // 망치질 간격(초)
 const fixRate=s=>.005+(s-FIX_FROM)*.0005; // 1초에 고치는 양(그 층 벽 전체에 대한 비율)
-const FIXER=['제가 고칠게요~','금방 고쳐요!','여기 또 부서졌네?','뚝딱뚝딱~'];
+const FIXER=['비교견적서 발급 무조건 가능합니다.','제가 고칠게요~','수의계약? 우리가 전문이죠.','여기 또 부서졌네?','감사합니다 독수리님!','뚝딱뚝딱~'];
 const FLEE=['앗!','아이고!','살살 좀요!'];
 const CATCH=['장둘기 씨, 지금 뭐 하세요?!','딱 걸렸어요!','그 손에 든 거 뭐예요?!'];
 
@@ -173,7 +173,7 @@ function updateFixer(dt){
   f.beat-=dt;if(f.beat>0)return;
   f.beat+=FIX_BEAT;sfx('fix',.94+Math.random()*.12);
   const c=STAGES[S.stage],was=S.hp;S.hp=Math.min(c.hp,S.hp+c.hp*fixRate(S.stage)*FIX_BEAT);f.acc+=S.hp-was;
-  if(f.acc>=1){pop('수리 +'+Math.floor(f.acc),f.x-f.face*64,f.y+14,'#7bdff2',19);f.acc%=1}
+  if(f.acc>=1){pop('수리 +'+Math.floor(f.acc),f.x-f.face*76,f.y+14,'#7bdff2',19);f.acc%=1}
   S.gone=Math.min(S.gone,goneOf());
   if(S.gone<1)f.on=false; // 다 고쳤으면 돌아감
 }
@@ -430,21 +430,26 @@ function drawFixing(){ // 고치는 중인 벽돌이 아래부터 차오름
   ctx.fillStyle=(b.x+b.y)%2?c.brick:c.wall;ctx.fillRect(x,y+BH-h,BW,h);
   ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.strokeRect(x+1,y+1,BW-2,BH-2);ctx.setLineDash([]);
 }
-function drawFixer(){ // 아이작둘기: 파란 비둘기, 노란 안전모, 망치
+function drawFixer(){ // 아이작둘기: 허여멀건하게 화장한 비둘기, 망치
   const f=S.fix;if(f.show<=0)return;
-  const s=1.15,k=f.on?Math.max(0,1-(FIX_BEAT-f.beat)/.16):0,y=f.y+Math.sin(clock*7)*2; // k: 방금 내려친 정도
+  const s=1.45,k=f.on?Math.max(0,1-(FIX_BEAT-f.beat)/.16):0,y=f.y+Math.sin(clock*7)*2; // k: 방금 내려친 정도
   ctx.save();ctx.globalAlpha=f.show;
-  pigeon({x:f.x,y,s,face:f.face,body:'#8ecae6',wing:'#3a7ca5',neck:'#f4a261'});
+  pigeon({x:f.x,y,s,face:f.face,body:'#dcd8d6',wing:'#a9a3b0',neck:'#8d86a8',face2:'#fff6f0'});
   ctx.translate(f.x,y);ctx.scale(s*f.face,s);ctx.lineJoin='round';ctx.strokeStyle='#1d1a14';ctx.lineWidth=2.2;
-  ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.arc(11,-17,10.5,Math.PI,0);ctx.closePath();ctx.fill();ctx.stroke();
-  ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(-2,-17);ctx.lineTo(26,-17);ctx.stroke();
-  ctx.translate(8,8);ctx.rotate(-1.15+k*1.1);
+  // 화장: 볼터치, 아이섀도와 아이라인, 또렷한 눈썹, 부리 틴트
+  ctx.fillStyle='rgba(255,120,140,.5)';ctx.beginPath();ctx.ellipse(11,-8,4,2.4,0,0,7);ctx.fill();
+  ctx.fillStyle='rgba(176,108,150,.75)';ctx.beginPath();ctx.arc(14,-15.5,4.6,Math.PI,0);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(14,-15,3.2,0,Math.PI);ctx.closePath();ctx.fill();ctx.fillStyle='#1d1a14';ctx.beginPath();ctx.arc(15,-14.3,1.8,0,7);ctx.fill();
+  ctx.lineCap='round';ctx.lineWidth=1.7;ctx.beginPath();ctx.moveTo(18,-15.2);ctx.lineTo(10,-15.2);ctx.lineTo(7.5,-17);ctx.stroke();
+  ctx.lineWidth=2.4;ctx.strokeStyle='#4a3428';ctx.beginPath();ctx.moveTo(9,-20);ctx.quadraticCurveTo(13,-22.5,18,-19.8);ctx.stroke();ctx.strokeStyle='#1d1a14';
+  ctx.lineWidth=1.8;ctx.fillStyle='#ef6f7f';ctx.beginPath();ctx.moveTo(20,-15);ctx.lineTo(29,-11);ctx.lineTo(20,-8);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.translate(5,11);ctx.rotate(-.3+k*.6); // 얼굴을 가리지 않게 낮게 휘두름
   ctx.lineCap='round';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(20,0);ctx.stroke();ctx.lineWidth=2.6;ctx.strokeStyle='#b08968';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(20,0);ctx.stroke();ctx.lineCap='butt';
   box(17,-9,9,18,2,'#adb5bd',2);
   ctx.restore();
   ctx.save();ctx.globalAlpha=f.show;ctx.font='900 15px "Noto Sans KR",sans-serif';
-  const w=Math.max(ctx.measureText(f.line).width,58)+18,bx=Math.max(96,Math.min(W-8-w,f.x-w/2)),by=Math.max(112,f.y-92);
-  box(bx,by,w,42,10,'#e0f4ff',2.5);text('아이작둘기',bx+w/2,by+12,11,'#3a7ca5');text(f.line,bx+w/2,by+28,15,'#1d1a14');
+  const w=Math.max(ctx.measureText(f.line).width,58)+18,bx=Math.max(96,Math.min(W-8-w,f.x-w/2)),by=Math.max(112,f.y-100);
+  box(bx,by,w,42,10,'#fff',2.5);text('아이작둘기',bx+w/2,by+12,11,'#8a4f7d');text(f.line,bx+w/2,by+28,15,'#1d1a14');
   ctx.restore();
 }
 function drawGuard(g){
