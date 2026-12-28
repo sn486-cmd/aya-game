@@ -44,8 +44,6 @@ button{font:400 21px "Black Han Sans",sans-serif;background:var(--accent);color:
 button.up{background:var(--gold);color:var(--ink);font-size:17px;margin-bottom:10px;padding:6px 16px}
 button.up:disabled{background:#cfd8d3;color:#56615b}
 @media (max-height:600px){.ov .plot p{font-size:15px;margin-bottom:6px}.ov .plot p.name{font-size:28px}.ov{padding:8px 12px}.ov svg{width:112px}.ov img.boss{width:104px}.ov h2{font-size:23px;margin:3px 0}.ov p{font-size:14px;margin-bottom:5px}.call{font-size:14px;padding:4px 12px;margin-bottom:5px}.how{font-size:13px;padding:5px 10px;margin-bottom:7px}#shop{margin-top:10px}#shop button{height:46px;font-size:16px}}
-/* 유튜브 플레이어 때문에 게임 상자가 작아졌을 때 */
-#box.sm .ov .plot p{font-size:15px;margin-bottom:6px}#box.sm .ov .plot p.name{font-size:28px}#box.sm .ov{padding:8px 12px}#box.sm .ov svg{width:112px}#box.sm .ov img.boss{width:104px}#box.sm .ov h2{font-size:23px;margin:3px 0}#box.sm .ov p{font-size:14px;margin-bottom:5px}#box.sm .call{font-size:14px;padding:4px 12px;margin-bottom:5px}#box.sm .how{font-size:13px;padding:5px 10px;margin-bottom:7px}#box.sm #shop{margin-top:10px}#box.sm #shop button{height:46px;font-size:16px}
 </style>
 </head>
 <body>
@@ -61,7 +59,6 @@ button.up:disabled{background:#cfd8d3;color:#56615b}
 <div id="shop"><button id="up" type="button" disabled>도구 업그레이드</button></div>
 <script src="../common.js?v=7"></script>
 <script src="../bgm.js?v=3"></script>
-<script src="../tube.js?v=1"></script>
 <script src="../sfx.js?v=3"></script>
 <script>
 (function(){ // { } 블록으로 감싸면 구형 사파리(iOS 16)가 안쪽 변수를 못 찾으니 꼭 함수로 감쌀 것
@@ -882,14 +879,12 @@ function loop(ts){
 }
 function fit(){
   const hd=document.querySelector('header').offsetHeight+$('shop').offsetHeight+16;
-  const tube=TUBE.room(); // 유튜브 플레이어 자리
-  const aw=Math.min(window.innerWidth-tube.w-24,520),ah=window.innerHeight-tube.h-hd-14;
+  const aw=Math.min(window.innerWidth-24,520),ah=window.innerHeight-hd-14;
   let w=aw,h=w*H/W;if(h>ah){h=ah;w=h*W/H}
-  const b=$('box');b.style.width=Math.floor(w)+'px';b.style.height=Math.floor(h)+'px';b.className=h<480?'sm':'';
+  const b=$('box');b.style.width=Math.floor(w)+'px';b.style.height=Math.floor(h)+'px';
 }
 menu();
 fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));
-TUBE.use('ldfmc4lnwoY'); // 이 게임의 배경음악
 requestAnimationFrame(loop);
 })();
 </script>
