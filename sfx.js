@@ -133,6 +133,9 @@
       warn: [['sin', [520, 700], .1, .24, 0, { a: .015 }]],                                                // 음?
       look: [['tri', [420, 300], .08, .34, 0], ['tri', [420, 300], .12, .34, .1]],
       ask: [['saw', [340, 400, 330], .1, .22, 0, { f: 1500, q: 2.5 }], ['saw', [360, 420, 330], .1, .22, .13, { f: 1800, q: 2.5 }], ['saw', [380, 540], .18, .22, .26, { f: [1400, 2300], q: 2.5 }]],
+      fixer: coo(1.45),                                                                                    // 아이작둘기 등장
+      fix: [['tri', [980, 760], .05, .3, 0], ['bp', 2100, .03, .3, 0], ['tri', [1240, 960], .04, .16, .09]], // 뚝딱
+      flee: [['tri', [700, 1250, 900], .16, .3, 0, { a: .01, v: [30, .06] }], ['hp', [1500, 4000], .22, .14, .05, { a: .05 }]], // 푸드덕
       caught: [['sq', [2300, 2500], .1, .1, 0, { h: 1, v: [36, .05] }], ['sq', [2300, 2600, 2200], .34, .11, .14, { h: 1, v: [36, .05] }], ['tri', [330, 150], .3, .36, .1]],
       up: mix(rep(['bp', 3400, .03, .32, 0, { q: 3 }], [0, .06, .12]), notes('sq', '67 74 79', .07, .16, .13, .18)), // 렌치 드르륵 뒤 장착
       late: rep(['sq', 830, .1, .13, 0, { h: 1 }], [0, .15, .3]),
@@ -185,7 +188,7 @@
     club: { start: 3.2, order: 1.6, ramen: 2.4, pay: 3.6, snack: 5.6, monitor: 1.1, tteok: 4, alba: 1.7, done: 2.1, deliver: 2.2, wrong: 2.6, late: 1.6, busy: 1.2, open: 2.7, over: 1.8 },
     parking: { phone: 2.1, go: 5.3, step: 9.9, bump: 2.9, chase: 2.5, caught: 1.9, select: 2.6, slide: 5.6, honk: 2.1, warm: 2.4, found: 2, keys: 6.5, drive: 4.9, clear: 2.3, tick: 3.4, over: 4.7 },
     boxes: { start: 1.9, drop: 2.2, land: 2.2, fit: 2.3, shaky: 14, lost: 3, say: 1.6, tick: 3.4, crash: 2.4 },
-    dream: { start: 2.7, dig0: 4.3, dig1: 4.3, dig2: 3.6, dig3: 2.2, dig4: 5, dig5: 5, dig6: 3.3, dig7: 1.4, warn: 1.9, look: 2.6, ask: 15, caught: 1.8, up: 4, late: 2.6, wall: 2.3, reveal: 2.1, boss: 2, say: 4.6, hit: 2.3, hurt: 5.9, full: 2.8, ult: 2.2, beam: 7.9, down: 3.9, over: 1.6, win: 3, morph: 2.4, slam: 2.3 },
+    dream: { start: 2.7, dig0: 4.3, dig1: 4.3, dig2: 3.6, dig3: 2.2, dig4: 5, dig5: 5, dig6: 3.3, dig7: 1.4, warn: 1.9, look: 2.6, ask: 15, fixer: 1.1, fix: 2.2, flee: 1.8, caught: 1.8, up: 4, late: 2.6, wall: 2.3, reveal: 2.1, boss: 2, say: 4.6, hit: 2.3, hurt: 5.9, full: 2.8, ult: 2.2, beam: 7.9, down: 3.9, over: 1.6, win: 3, morph: 2.4, slam: 2.3 },
     magpie: { start: 6.3, ring: 1.6, ding: 2.5, pick: 4.1, empty: 6.3, ad: 1.5, steal: 6.1, fool: 3.7, pass: 2, aya: 2.6, eagle: 8.1, ok: 2.3, stamp: 2.1, whim: 2.8, bad: 2, jelly: 1.5, tick: 4.1, clear: 3.5, over: 1.5, win: 1.6 }
   };
 
