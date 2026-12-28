@@ -138,6 +138,8 @@
       late: rep(['sq', 830, .1, .13, 0, { h: 1 }], [0, .15, .3]),
       wall: [['lp', [1400, 160], 1.3, .8, 0, { a: .05 }], ['sin', [80, 38], .9, .6, 0], ['bp', [2200, 700], .5, .3, .15, { a: .1 }], ['lp', [700, 120], .5, .5, .6]], // 와르르
       reveal: [['saw', hz(38), 1.1, .2, 0, { a: .02, f: [1200, 300], q: 1 }], ['saw', hz(41), 1.1, .18, 0, { a: .02, f: [1200, 300], q: 1 }], ['saw', hz(44), 1.1, .18, 0, { a: .02, f: [1200, 300], q: 1 }], ['sin', [70, 40], .7, .5, 0]], // 두둥
+      morph: [['saw', [70, 420], 1.15, .22, 0, { a: .5, f: [300, 2400], q: 1.5, v: [18, .08] }], ['bp', [400, 3200], 1.15, .3, 0, { a: .9 }]], // 일둘기가 떠오름
+      slam: mix([['sin', [130, 34], .9, .8, 0], ['lp', [2600, 160], .7, .7, 0]], notes('saw', '36 42 48 54', 0, 1.2, .14, .02, { f: [1800, 300], q: 1 })), // '번'이 꽂힘
       boss: [['sq', [196, 392], .3, .14, 0, { a: .02 }], ['sin', [120, 50], .4, .6, .26], ['bp', [900, 2600], .28, .24, 0, { a: .2 }]],
       say: rep(['sq', [250, 330, 270], .055, .11, 0], [0, .075, .15, .225]),                                // 보스 대사
       hit: [['tri', [1300, 800], .035, .15, 0]],
@@ -183,7 +185,7 @@
     club: { start: 3.2, order: 1.6, ramen: 2.4, pay: 3.6, snack: 5.6, monitor: 1.1, tteok: 4, alba: 1.7, done: 2.1, deliver: 2.2, wrong: 2.6, late: 1.6, busy: 1.2, open: 2.7, over: 1.8 },
     parking: { phone: 2.1, go: 5.3, step: 9.9, bump: 2.9, chase: 2.5, caught: 1.9, select: 2.6, slide: 5.6, honk: 2.1, warm: 2.4, found: 2, keys: 6.5, drive: 4.9, clear: 2.3, tick: 3.4, over: 4.7 },
     boxes: { start: 1.9, drop: 2.2, land: 2.2, fit: 2.3, shaky: 14, lost: 3, say: 1.6, tick: 3.4, crash: 2.4 },
-    dream: { start: 2.7, dig0: 4.3, dig1: 4.3, dig2: 3.6, dig3: 2.2, dig4: 5, dig5: 5, dig6: 3.3, dig7: 1.4, warn: 1.9, look: 2.6, ask: 15, caught: 1.8, up: 4, late: 2.6, wall: 2.3, reveal: 2.1, boss: 2, say: 4.6, hit: 2.3, hurt: 5.9, full: 2.8, ult: 2.2, beam: 7.9, down: 3.9, over: 1.6, win: 3 },
+    dream: { start: 2.7, dig0: 4.3, dig1: 4.3, dig2: 3.6, dig3: 2.2, dig4: 5, dig5: 5, dig6: 3.3, dig7: 1.4, warn: 1.9, look: 2.6, ask: 15, caught: 1.8, up: 4, late: 2.6, wall: 2.3, reveal: 2.1, boss: 2, say: 4.6, hit: 2.3, hurt: 5.9, full: 2.8, ult: 2.2, beam: 7.9, down: 3.9, over: 1.6, win: 3, morph: 2.4, slam: 2.3 },
     magpie: { start: 6.3, ring: 1.6, ding: 2.5, pick: 4.1, empty: 6.3, ad: 1.5, steal: 6.1, fool: 3.7, pass: 2, aya: 2.6, eagle: 8.1, ok: 2.3, stamp: 2.1, whim: 2.8, bad: 2, jelly: 1.5, tick: 4.1, clear: 3.5, over: 1.5, win: 1.6 }
   };
 
