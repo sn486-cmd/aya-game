@@ -291,7 +291,7 @@
 
   // ---- 켜고 끄기 ----
   var AC = window.AudioContext || window.webkitAudioContext, KEY = 'pw-bgm';
-  var on = true, ctx = null, master = null, now = null, want = null, rate = 1, left = {}, buttons = [];
+  var on = true, ctx = null, master = null, now = null, want = null, rate = 1, left = {}, buttons = [], quiet = false, watchers = [];
   try { on = localStorage.getItem(KEY) !== '0'; } catch (e) {}
 
   function make() {
@@ -316,12 +316,13 @@
   function tick() {
     if (!ctx || !on || ctx.state !== 'running') return;
     var t = ctx.currentTime;
-    if ((now ? now.name : null) !== want) {
+    var next = quiet ? null : want;
+    if ((now ? now.name : null) !== next) {
       if (now) { left[now.name] = { pos: now.p.pos, t: t }; now.p.stop(t); now = null; }
-      if (want) {
-        var l = left[want]; // 잠깐 다른 곡이 끼어들었던 것이면 멈춘 마디부터 이어서
-        var from = l && t - l.t < 20 ? l.pos - l.pos % parse(SONGS[want]).len : 0;
-        now = { name: want, p: new Player(ctx, master, want, from, t + .12) };
+      if (next) {
+        var l = left[next]; // 잠깐 다른 곡이 끼어들었던 것이면 멈춘 마디부터 이어서
+        var from = l && t - l.t < 20 ? l.pos - l.pos % parse(SONGS[next]).len : 0;
+        now = { name: next, p: new Player(ctx, master, next, from, t + .12) };
       }
     }
     if (!now) return;
@@ -338,7 +339,9 @@
     on = v;
     try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {}
     buttons.forEach(paint); sync();
+    watchers.forEach(function (f) { f(on); });
   }
+  function hush(v) { quiet = v; tick(); } // 유튜브 곡(tube.js)이 나오는 동안 쉼
 
   var NOTE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-3v12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><ellipse cx="6.200" cy="18" rx="3.400" ry="2.800" fill="currentColor"/><ellipse cx="17.200" cy="15" rx="3.400" ry="2.800" fill="currentColor"/>';
   function paint(b) {
@@ -375,5 +378,5 @@
     sync();
   }
 
-  window.BGM = { play: play, set: set, isOn: function () { return on; }, current: function () { return now && now.name; }, ctx: function () { return ctx; }, SONGS: SONGS, STYLES: STYLES, Player: Player, parse: parse };
+  window.BGM = { play: play, set: set, hush: hush, onToggle: function (f) { watchers.push(f); }, isOn: function () { return on; }, current: function () { return now && now.name; }, ctx: function () { return ctx; }, SONGS: SONGS, STYLES: STYLES, Player: Player, parse: parse };
 })();
