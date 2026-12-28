@@ -56,11 +56,13 @@ button{font:400 22px "Black Han Sans",sans-serif;background:var(--accent);color:
 </div>
 <script src="../common.js?v=7"></script>
 <script src="../bgm.js?v=1"></script>
+<script src="../sfx.js?v=1"></script>
 <script>
 (function(){ // { } 블록으로 감싸면 구형 사파리(iOS 16)가 안쪽 변수를 못 찾으니 꼭 함수로 감쌀 것
 const W=480,H=760;
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
+const sfx=SFX.use('pigeon'); // 이 게임의 효과음 (sfx.js)
 const touch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
 $('ctl').textContent=touch?'모바일: 화면을 드래그해서 비둘기를 움직여요':'PC: 방향키 또는 WASD로 이동 (마우스 드래그도 가능)';
 
@@ -102,7 +104,7 @@ function txt(text,x,y,vx,vy,size,color,extra){
   S.b.push(Object.assign({text,x,y,vx,vy,size,color,w,h:size},extra||{}));
 }
 const mouth=()=>({x:S.aya.x,y:120});
-function shout(line){S.aya.shout=0.6;S.aya.line=line}
+function shout(line){S.aya.shout=0.6;S.aya.line=line;sfx('shout'+S.stage,.95+Math.random()*.1)} // 단계마다 다른 목소리
 
 function spawn(dt){
   const t=S.t,st=S.stage,m=mouth();
@@ -139,7 +141,7 @@ function spawn(dt){
   // 돌발 상황: 단계와 상관없이 가끔 등장 (예고선 0.9초 뒤 발사)
   S.cd.ev-=dt;
   if(S.cd.ev<=0){
-    S.cd.ev=11+Math.random()*7;
+    S.cd.ev=11+Math.random()*7;sfx('alert');
     if(Math.random()<.5){
       S.evMsg='지도리치킨은 어떨까요???!?!?';
       const ys=[Math.max(230,Math.min(H-60,S.p.y)),230+Math.random()*(H-300)];
@@ -153,7 +155,7 @@ function spawn(dt){
   }
   for(const w of S.warn){
     w.t-=dt;
-    if(w.t<=0&&!w.done){w.done=1;
+    if(w.t<=0&&!w.done){w.done=1;sfx(w.k==='h'?'chick':'absent');
       if(w.k==='h'){ctx.font='900 22px "Noto Sans KR",sans-serif';const tw=ctx.measureText('지도리치킨은 어떨까요???!?!?').width;
         txt('지도리치킨은 어떨까요???!?!?',w.dir>0?-tw/2:W+tw/2,w.y,w.dir*(290+t*1.2),0,22,'#e85d04',{chick:1})}
       else txt('???: 저 오늘 못나올거 같아요',w.x,H+20,0,-(230+t*1),16,'#495057',{box:1,vert:1});
@@ -194,7 +196,7 @@ function spawn(dt){
 function update(dt){
   S.t+=dt;
   const ns=S.t>=STAGE_AT[4]?5:S.t>=STAGE_AT[3]?4:S.t>=STAGE_AT[2]?3:S.t>=STAGE_AT[1]?2:1;
-  if(ns!==S.stage){S.stage=ns;S.banner=2.2;S.aya.line=LINES[ns];S.lives++;S.bonus=2.2}
+  if(ns!==S.stage){S.stage=ns;S.banner=2.2;S.aya.line=LINES[ns];S.lives++;S.bonus=2.2;sfx('stage')}
   S.banner=Math.max(0,S.banner-dt);S.bonus=Math.max(0,(S.bonus||0)-dt);
   S.aya.x=W/2+Math.sin(S.t*.9)*150+Math.sin(S.t*2.3)*30;
   S.aya.shout=Math.max(0,S.aya.shout-dt);
@@ -222,7 +224,7 @@ function update(dt){
   S.evT=Math.max(0,S.evT-dt);
 }
 function hit(){
-  S.lives--;S.inv=1.5;S.flash=.25;
+  S.lives--;S.inv=1.5;S.flash=.25;sfx(S.lives>0?'hit':'over');
   try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}
   if(S.lives<=0)gameOver();
 }
@@ -364,7 +366,7 @@ function loop(ts){
   BGM.play(S.run?'pg'+S.stage:over?'lose':'pg0'); // 단계마다 다른 배경음악
   ctx.setTransform(dpr,0,0,dpr,0,0);draw();
 }
-function start(){reset();end();$('start').hidden=true;over=false}
+function start(){reset();end();$('start').hidden=true;over=false;sfx('start')}
 $('go').addEventListener('click',start);
 
 addEventListener('keydown',e=>{if(!S.run&&!over&&e.target.tagName!=='INPUT'&&e.target.tagName!=='BUTTON'&&(e.key==='Enter'||e.key===' '))start()});

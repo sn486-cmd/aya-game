@@ -60,11 +60,13 @@ button{font:400 21px "Black Han Sans",sans-serif;background:var(--accent);color:
 </div>
 <script src="../common.js?v=7"></script>
 <script src="../bgm.js?v=1"></script>
+<script src="../sfx.js?v=1"></script>
 <script>
 (function(){ // { } 블록으로 감싸면 구형 사파리(iOS 16)가 안쪽 변수를 못 찾으니 꼭 함수로 감쌀 것
 const W=480,H=760,DESK=400,PX=240,PY=560; // DESK: 책상 윗선, PX/PY: 전화기 가운데
 const cv=document.getElementById('cv');let ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
+const sfx=SFX.use('magpie'); // 이 게임의 효과음 (sfx.js)
 const dpr=Math.min(2,window.devicePixelRatio||1);
 cv.width=W*dpr;cv.height=H*dpr;ctx.scale(dpr,dpr);
 let best=0;try{best=+localStorage.getItem('magpie-best')||0}catch(e){}
@@ -253,22 +255,23 @@ function next(){
   S.fool=S.fake&&Math.random()<f.fool;
   S.feint=S.fake&&!S.fool&&S.stage>1?.35+Math.random()*.3:0; // 팀장부터는 가짜 벨에 받는 척만 함
   S.grab=f.grab*(.9+Math.random()*.25);
+  S.bell=S.red?'ring':'ding';S.bellT=0; // 벨 소리는 불빛 색을 따라감 (교활한 까치의 가짜 전화는 소리도 똑같음)
   if(!S.fake)S.round++;
 }
 function grab(){
   if(mode!=='play')return;
   if(S.st==='idle'){
     if(clock-S.since<.45)return; // 방금 끝난 벨을 누르려던 손은 봐줌
-    S.stun=.7;S.combo=0;S.shake=.25;buzz(80);loseJelly();
+    S.stun=.7;S.combo=0;S.shake=.25;buzz(80);sfx('empty');loseJelly();
     return show('벨도 안 울렸는데 헛손질!',1.2,{mySay:'앗, 내 젤리…'});
   }
   if(S.st!=='ring'||S.stun>0)return;
   S.my=1;S.reach=0;
   if(S.fake){
-    S.combo=0;S.who='me';S.shake=.25;loseJelly();buzz(80);
+    S.combo=0;S.who='me';S.shake=.25;sfx('ad');loseJelly();buzz(80);
     return show(S.id+' 전화였다!',1.3,{mySay:'앗, 잘못 받았다…'});
   }
-  S.who='me';ask();
+  S.who='me';sfx('pick');ask();
 }
 function show(big,t,o){S.st='show';S.t=t;S.big=big;S.good=!!(o&&o.good);S.mySay=o&&o.mySay||'';S.foeSay=o&&o.foeSay||'';S.guestSay=o&&o.guestSay||''}
 function paper(toFoe,n){S.fly={t:0,toFoe,x:PX,y:PY-40};if(toFoe)S.foe++;else S.mine++}
@@ -293,7 +296,7 @@ function ask(){
   S.win=c.any?'되받아치기 성공!':'까치에게 떠넘기기 성공!';
 }
 function event(kind){
-  S.guest=kind;S.who=null;const s=S.stage;
+  S.guest=kind;S.who=null;const s=S.stage;sfx(kind);
   if(kind==='aya'){
     const p=shuffle(PLACES),c=AYA[S.ayaN++%AYA.length];
     const good=c.ok(p[0]),no=shuffle(c.no);
@@ -314,7 +317,7 @@ function settle(i){ // i: 고른 번호, -1이면 시간 초과
   const ok=i>=0&&!!S.opts[i].ok,left=Math.max(0,S.t/S.max),k=S.kind;
   closePick();
   if(ok){
-    S.combo++;
+    S.combo++;sfx(k==='case'?'pass':k==='aya'?'ok':'stamp');
     add(100+Math.round(left*10)*10+Math.min(5,S.combo-1)*20,PX,190);
     if(S.combo>1)pop(S.combo+' 콤보!',PX,232,'#7ae582',26);
     if(k==='case'){paper(true);show(S.win,1.35,{good:true,mySay:any(MYBYE),foeSay:S.foe>=FOES[S.stage].goal?FOES[S.stage].cry:any(['네?!','또 저희예요…?','비둘기가 한다며!','저희 퇴근했는데요?','까악?!','왜 또 까치야!'])})}
@@ -322,13 +325,15 @@ function settle(i){ // i: 고른 번호, -1이면 시간 초과
     else show('반려! 다시 써 오세요',1.5,{good:true,mySay:'챗지피티 티 나요'});
     return;
   }
-  if(k==='aya'&&i>=0&&Math.random()<WHIM) // 변덕: 틀린 답인데도 그냥 넘어감 (젤리, 콤보 그대로, 점수 없음)
+  if(k==='aya'&&i>=0&&Math.random()<WHIM){ // 변덕: 틀린 답인데도 그냥 넘어감 (젤리, 콤보 그대로, 점수 없음)
+    sfx('whim');
     return show('웬일로 그냥 넘어갔다!',1.9,{good:true,mySay:'…네?',guestSay:S.opts[i].p?any(WHIM_PLACE)(S.opts[i].p):any(WHIMS[S.opts[i].t])});
-  S.combo=0;S.shake=.35;buzz([70,40,70]);
+  }
+  sfx('bad');S.combo=0;S.shake=.35;buzz([70,40,70]);
   if(k==='aya'){loseJelly();show(i<0?'왜 대답이 없어요?!':S.angry,1.7,{mySay:'아, 아닙니다…'})}
   else{paper(false);show(k==='eagle'?'엉망 의뢰서 접수…':i<0?'우물쭈물하다 떠안음!':'그 핑계는 안 통한다!',1.6,{mySay:any(MYSAD),foeSay:k==='case'?'비둘기가 한대요~':'',guestSay:k==='eagle'?any(EAGLE_MAD):''})}
 }
-function loseJelly(){S.jelly--;pop('젤리 -1',W-70,150,'#ff6b9d',30)}
+function loseJelly(){S.jelly--;sfx('jelly');pop('젤리 -1',W-70,150,'#ff6b9d',30)}
 function after(){ // 결과를 보여 준 다음
   if(S.foe>=FOES[S.stage].goal)return cleared();
   if(S.mine>=CAP){
@@ -348,19 +353,21 @@ function update(dt){
   if(S.st==='idle'){S.t-=dt;if(S.t<=0)next();return}
   if(S.st==='show'){S.t-=dt;if(S.t<=0)after();return}
   if(S.st==='pick'){
-    S.t-=dt;const f=Math.max(0,S.t/S.max);
+    const was=Math.ceil(S.t*2);S.t-=dt;const f=Math.max(0,S.t/S.max);
+    if(f>0&&f<.3&&Math.ceil(S.t*2)<was)sfx('tick');
     $('bar').firstChild.style.transform='scaleX('+f.toFixed(3)+')';$('bar').className=f<.3?'low':'';
     if(S.t<=0)settle(-1);
     return;
   }
   // ring
   S.t+=dt;const p=S.t/S.grab;
+  S.bellT-=dt;if(S.bellT<=0){S.bellT=.95;sfx(S.bell)}
   S.reach=!S.fake||S.fool?Math.min(1,p*p):S.feint?Math.max(0,Math.sin(Math.min(1,p)*Math.PI))*S.feint:0;
   if(!S.fake&&p>=1){
-    S.who='foe';S.combo=0;S.shake=.2;paper(false);
+    S.who='foe';S.combo=0;S.shake=.2;paper(false);sfx('steal');
     show('까치가 먼저 받았다!',1.5,{mySay:any(MYSAD),foeSay:any(MAGNO)});
   }else if(S.fake&&S.fool&&p>=1){
-    S.who='foe';add(50,PX,190);show('까치가 속았다!',1.4,{good:true,foeSay:S.id+'요?!'});
+    S.who='foe';sfx('fool');add(50,PX,190);show('까치가 속았다!',1.4,{good:true,foeSay:S.id+'요?!'});
   }else if(S.fake&&S.t>Math.max(1.3,S.grab*1.15)){
     add(20,PX,PY-120);idle(.6+Math.random()*1.2);
   }
@@ -390,7 +397,7 @@ function menu(){
   $('go').addEventListener('click',()=>{newRun();intro()});
 }
 function intro(){
-  mode='over';const f=FOES[S.stage],s=S.stage;tune='mg'+(s+1);
+  mode='over';const f=FOES[S.stage],s=S.stage;tune='mg'+(s+1);sfx('start',1.25-s*.1); // 직급이 높을수록 굵은 울음
   overlay('<h2>'+(s+1)+'차전 · '+f.name+'</h2><div class="call">“'+f.hi+'”</div><p>까치 책상에 의뢰서 <b>'+f.goal+'장</b>을 쌓으면 승리!'+
     (s===2?'<br>이제 까치가 받는 척 속임수를 써요.':s===3?'<br>가짜 전화도 빨간불로 울려요. 화면의 글자를 꼭 읽으세요!':s===5?'<br>마지막 상대예요!':'')+'</p><button id="go" type="button">한판 붙기</button>','',
     snap(()=>{pigeon(62,112,1.35,1);magpie(172,112,1.35*Math.min(1.15,f.size),s);text('VS',118,48,34,'#ffd23f',8,'center',1)},['#f4a261','#e9c46a','#8ecae6','#cdb4db','#e76f51','#c1121f'][s]));
@@ -400,6 +407,7 @@ function play(){$('ov').hidden=true;mode='play';S.since=clock;hud();const a=docu
 function cleared(){
   const s=S.stage,b=200*(s+1);mode='over';tune='clear';S.score+=b;hud();buzz(200);
   if(s===FOES.length-1)return win(b);
+  sfx('clear');
   const got=S.jelly<JELLY_MAX;if(got)S.jelly++;
   overlay('<h2>'+FOES[s].name+' 격파!</h2><div class="call">“'+FOES[s].cry+'”</div><p>승리 보너스 +'+b+'점'+(got?'<br>젤리 +1 (남은 젤리 '+S.jelly+'개)':'<br>젤리가 가득해요!')+'</p><button id="go" type="button">다음 상대 '+FOES[s+1].name+'</button>','win',
     snap(()=>{pigeon(62,112,1.4,1);magpie(176,118,1.3*Math.min(1.15,FOES[s].size),s,{sad:true});pile(176,146,6,1)},'#ffd23f'));
@@ -407,13 +415,13 @@ function cleared(){
 }
 function record(){if(S.score>best){best=S.score;try{localStorage.setItem('magpie-best',best)}catch(e){}}}
 function lose(){
-  mode='over';tune='lose';record();const n=FOES[S.stage].name;
+  mode='over';tune='lose';sfx('over');record();const n=FOES[S.stage].name;
   overlay('<h2>야근 확정…</h2><div class="call">“일둘기 선생님, 이것도 부탁드려요~”</div><p>'+n+'에게 밀려 젤리가 다 떨어졌어요.<br>'+S.score.toLocaleString()+'점 (최고 '+best.toLocaleString()+'점)</p><button id="go" type="button">'+(S.score>0?'기록 남기기':'다시 하기')+'</button>','bad',
     snap(()=>{pile(60,146,7,1);pile(178,146,8,1);pigeon(118,112,1.4,1,{sad:true});text('PM 11:59',178,26,20,'#ffd23f',5)},'#495a80'));
   finish((S.stage+1)+'차전 '+n+'에게 패배','야근 확정…',n+'에게 밀렸어요.');
 }
 function win(){
-  tune='win';const b=S.jelly*300;S.score+=b;hud();record();
+  tune='win';sfx('win');const b=S.jelly*300;S.score+=b;hud();record();
   overlay('<h2>까치와의 전쟁, 승리!</h2><div class="call">“내, 내가 관장인데!”</div><p>일둘기가 평화로운 젤리 시간을 되찾았어요.<br>남은 젤리 '+S.jelly+'개 보너스 +'+b+'점<br><b>'+S.score.toLocaleString()+'점</b> (최고 '+best.toLocaleString()+'점)</p><button id="go" type="button">기록 남기기</button>','win',
     snap(()=>{pigeon(100,112,1.6,1,{cool:true});for(let i=0;i<6;i++)jelly(150+(i%3)*28,136-Math.floor(i/3)*24,1.1,i)},'#8fd3f4'));
   finish('까치 관장 격파','까치와의 전쟁, 승리!','까치 6명을 모두 이겼어요!');
@@ -599,6 +607,7 @@ function loop(ts){
   requestAnimationFrame(loop); // 먼저 예약해서, 한 프레임에 오류가 나도 게임이 멈추지 않게
   const dt=Math.min(.033,(ts-last)/1000||0);last=ts;
   update(dt);
+  if(mode!=='play'||S.st!=='ring'){sfx.stop('ring');sfx.stop('ding')} // 누가 받으면 벨이 바로 멈춤
   // 상대마다 다른 음악, 에이야 과장이 오면 잠깐 바뀜. tune은 사이사이 안내 화면의 음악
   BGM.play(mode!=='play'?tune:S.guest==='aya'?'aya':'mg'+(S.stage+1));
   ctx.setTransform(dpr,0,0,dpr,0,0);draw();
