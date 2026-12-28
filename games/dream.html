@@ -35,6 +35,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .ov .plot p{font-weight:700;font-size:17px;margin:0 0 9px;opacity:0;animation:plot .7s forwards}
 .ov .plot p:nth-child(2){animation-delay:.9s}.ov .plot p:nth-child(3){animation-delay:1.8s}.ov .plot p:nth-child(4){animation-delay:2.7s}.ov .plot p:nth-child(5){animation-delay:3.4s}
 .plot b{color:#ffd23f}
+.ov .plot p.name{font:400 34px/1.1 "Black Han Sans",sans-serif}.plot .name b{color:#ff4d6d}
 @keyframes plot{to{opacity:1}}
 .call{background:#fff;border:3px solid var(--ink);border-radius:16px;padding:7px 14px;font-weight:900;font-size:16px;margin:0 0 9px;max-width:22em}
 .how{background:#dcebe4;border-radius:12px;padding:7px 12px;font-size:14px;margin:0 0 10px;max-width:25em}
@@ -42,7 +43,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 button{font:400 21px "Black Han Sans",sans-serif;background:var(--accent);color:#fff;border:3px solid var(--ink);border-radius:14px;padding:8px 26px;min-height:48px;cursor:pointer;-webkit-appearance:none}
 button.up{background:var(--gold);color:var(--ink);font-size:17px;margin-bottom:10px;padding:6px 16px}
 button.up:disabled{background:#cfd8d3;color:#56615b}
-@media (max-height:600px){.ov{padding:8px 12px}.ov svg{width:112px}.ov img.boss{width:104px}.ov h2{font-size:23px;margin:3px 0}.ov p{font-size:14px;margin-bottom:5px}.call{font-size:14px;padding:4px 12px;margin-bottom:5px}.how{font-size:13px;padding:5px 10px;margin-bottom:7px}#shop{margin-top:10px}#shop button{height:46px;font-size:16px}}
+@media (max-height:600px){.ov .plot p{font-size:15px;margin-bottom:6px}.ov .plot p.name{font-size:28px}.ov{padding:8px 12px}.ov svg{width:112px}.ov img.boss{width:104px}.ov h2{font-size:23px;margin:3px 0}.ov p{font-size:14px;margin-bottom:5px}.call{font-size:14px;padding:4px 12px;margin-bottom:5px}.how{font-size:13px;padding:5px 10px;margin-bottom:7px}#shop{margin-top:10px}#shop button{height:46px;font-size:16px}}
 </style>
 </head>
 <body>
@@ -57,8 +58,8 @@ button.up:disabled{background:#cfd8d3;color:#56615b}
 </div>
 <div id="shop"><button id="up" type="button" disabled>도구 업그레이드</button></div>
 <script src="../common.js?v=7"></script>
-<script src="../bgm.js?v=1"></script>
-<script src="../sfx.js?v=1"></script>
+<script src="../bgm.js?v=2"></script>
+<script src="../sfx.js?v=2"></script>
 <script>
 (function(){ // { } 블록으로 감싸면 구형 사파리(iOS 16)가 안쪽 변수를 못 찾으니 꼭 함수로 감쌀 것
 const W=480,H=640,FLOOR=432;
@@ -242,9 +243,18 @@ function reveal(){ // 5층: 일둘기의 흑막 공개
   overlay('<img class="boss" src="'+portrait(5)+'" alt="선글라스를 쓴 일둘기"><div class="plot"><p>사실 일둘기는..</p><p><b>1번 2번 둘기의 이중스파이였다..</b></p><p>일둘기는 장둘기의 꿈을 낱낱이 고했다...</p><p>장둘기는 참을 수 없다!</p><p><b>배수구 뚜껑부터 던지자!</b></p></div><button id="go" type="button">배수구 뚜껑 던지기</button>','dark');
   hold($('go'));$('go').addEventListener('click',startBoss);
 }
+function reveal2(){ // 일둘기를 이긴 뒤: 진짜 정체 공개
+  mode='over';tune='mg0';sfx('reveal');shop();
+  const n=TOOLS[S.tool+1],up=n&&S.pts>=n.cost; // 살 수 있는 도구가 있을 때만 업그레이드 버튼을 보여 줌
+  overlay('<img class="boss" src="'+portrait(TRUTH)+'" alt="정체를 드러낸 일번둘기"><div class="plot"><p>이중스파이는 연막이었다..</p><p>일둘기의 이름에는 숨겨진 한 글자가 있었으니..</p><p class="name">일<b>(번)</b>둘기</p><p>장둘기를 쳐다보던 1번 비둘기도, 일러바친 일둘기도</p><p><b>전부 일번둘기 하나였다!</b></p></div>'+
+    (up?'<button class="up" id="up2" type="button"></button>':'')+'<button id="go" type="button">진짜 끝내자!</button>','dark');
+  if(up)upgradeButton();
+  hold($('go'));$('go').addEventListener('click',()=>{S.truth=true;startBoss()});
+}
 function bossCleared(){
-  mode='over';tune='clear';const s=S.stage,b=BOSSES[s];shop();
-  if(s===STAGES.length-1)return win();
+  if(B.n===TRUTH-1)return reveal2();
+  mode='over';tune='clear';const s=S.stage,b=B.d;shop();
+  if(B.n===TRUTH)return win();
   overlay(PIC.clear+'<h2>'+b.name+' 물리침!</h2><div class="call">“'+b.cry+'”</div><p>보너스 라이프 +1 (♥ '+S.lives+'개)<br>보스 +'+S.bonus+'P · 빠른 승리 +'+S.timeBonus+'점</p>'+
     '<button class="up" id="up2" type="button"></button><div class="call">다음은 '+STAGES[s+1].name+'</div><button id="go" type="button">계속 부수기</button>','clear');
   upgradeButton();hold($('go'));$('go').addEventListener('click',()=>{setStage(s+1);play()});
@@ -257,14 +267,14 @@ function upgradeButton(){
 function hold(b){b.disabled=true;setTimeout(()=>{b.disabled=false},600)}
 function record(){if(S.score>best){best=S.score;try{localStorage.setItem('dream-best',best)}catch(e){}}}
 function lose(why){
-  const n=STAGES[S.stage].name+(mode==='boss'?' 보스전':'');
+  const n=S.truth?'진짜 최종 보스전':STAGES[S.stage].name+(mode==='boss'?' 보스전':'');
   mode='over';tune='lose';sfx('over');record();shop();
   overlay(PIC.bad+'<h2>장둘기, 실직…</h2><div class="call">'+why+'</div><p>'+n+'에서 꿈이 멈췄어요.<br>'+S.score.toLocaleString()+'점 (최고 '+best.toLocaleString()+'점)</p><button id="go" type="button">'+(S.score>0?'기록 남기기':'다시 하기')+'</button>','bad');
   finish(n+'에서 실직','장둘기, 실직…',why);
 }
 function win(){
   tune='win';sfx('win');const b=S.lives*300;S.score+=b;record();shop();
-  overlay(PIC.win+'<h2>복지관 와르르!<br>꿈은 이루어진다</h2><p>이중스파이 일둘기까지 물리치고, 장둘기가 드디어 복지관을 무너뜨렸어요!<br>남은 라이프 '+S.lives+'개 보너스 +'+b+'점</p><div class="call">'+S.score.toLocaleString()+'점 (최고 '+best.toLocaleString()+'점)</div><button id="go" type="button">기록 남기기</button>','win');
+  overlay(PIC.win+'<h2>복지관 와르르!<br>꿈은 이루어진다</h2><p>진짜 흑막 일번둘기까지 물리치고, 장둘기가 드디어 복지관을 무너뜨렸어요!<br>남은 라이프 '+S.lives+'개 보너스 +'+b+'점</p><div class="call">'+S.score.toLocaleString()+'점 (최고 '+best.toLocaleString()+'점)</div><button id="go" type="button">기록 남기기</button>','win');
   finish('복지관 붕괴 성공','꿈은 이루어진다!','장둘기가 복지관을 무너뜨렸어요!');
 }
 function finish(detail,title,why){
@@ -429,6 +439,7 @@ function draw(){
 }
 
 // ---- 층별 보스전 (슈팅): 도구는 자동으로 날아가고, 장둘기는 피하기만 함 ----
+const MORPH={laugh:1.7,rise:2.7,slam:3.9,end:5.4}; // 일둘기가 쓰러진 뒤 변신 장면의 시각(초)
 const ULT=4,ARENA=330;       // ULT: 꿈 게이지를 쓰면 무적인 시간(초), ARENA: 장둘기가 올라갈 수 있는 가장 위쪽
 const HERO_R=9,FIRE=.17;     // 장둘기 판정 크기, 도구를 던지는 간격(초)
 const KEYS={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d'};
@@ -476,18 +487,35 @@ const BOSSES=[
     {say:'ㅋㅋㅋ 사실 제가 1번 비둘기한테 다 일렀습니다.',spy:true,gap:.6,n:9,fire:(p,i)=>{const L=i%2===0,x=L?14:W-14,y=300;beam(x,y,Math.atan2(B.y-y,B.x-x),50,.8,{c:'#e63946'});if(i%3===2)fan('~ㅋ',p,5,.3,185,{r:10})}},
     {say:'북카페는 제 꺼예요.',gap:.62,n:8,fire:(p,i)=>i%2?fan('book',p,4,.24,235,SPIN):ring('book',p,16,180,SPIN,i*.2)},
     {say:'자꾸 이러시면 식물 던집니다?',gap:.6,n:9,fire:p=>{const d=Math.hypot(B.x-p.x,B.y-p.y);fan('pot',p,1,0,250,{r:14,spin:5,fuse:Math.max(.5,(d-70)/250)})}},
-    {say:'ㅋㅋㅋㅋㅋㅋㅋㅋ',gap:.095,n:50,fire:(p,i)=>{for(let k=0;k<3;k++)shot('~ㅋ',p.x,p.y+10,i*.21+k*2.094,190,{r:10});if(i%12===11)fan('book',p,1,0,280,SPIN)}}]}
+    {say:'ㅋㅋㅋㅋㅋㅋㅋㅋ',gap:.095,n:50,fire:(p,i)=>{for(let k=0;k<3;k++)shot('~ㅋ',p.x,p.y+10,i*.21+k*2.094,190,{r:10});if(i%12===11)fan('book',p,1,0,280,SPIN)}}]},
+  // 진짜 최종 보스. 1번 비둘기가 층마다 하던 말을 그대로 함
+  {name:'일번둘기',hp:650,cry:'제가 1번인데… 2번으로 밀리다니…',moves:[
+    {say:'제가 저한테 일러바친 겁니다 ㅋㅋㅋ',gap:.62,n:9,fire:(p,i)=>i%3===2?fan('~ㅋ',p,5,.26,225,{r:10}):ring('~1',p,15,178,{r:9},i*.21)},
+    {say:'기안 반려! 다시 써오세요!',gap:1.05,n:6,fire:wall},
+    {say:'딱 걸렸어요! 움직이지 마세요!',gap:1.3,n:5,fire:p=>{ // 쳐다볼 때 멈추면 사는 낮의 규칙 그대로: 광선이 장둘기 양옆으로 지나감
+      const a=aim(p),o=Math.asin(Math.min(.95,92/Math.hypot(B.x-p.x,B.y-p.y)));
+      [-o,o].forEach(q=>beam(p.x,p.y,a+q,64,.75,{c:'#e63946'}));ring('dot',p,12,150,null,a+Math.PI/12)}},
+    {say:'2번 비둘기, 업체 계약 어떻게 됐어요?',two:true,gap:.3,n:20,fire:(p,i)=>{
+      for(let k=0;k<2;k++)shot('~계약',p.x,p.y+10,i*.43+k*Math.PI,172,{r:12});
+      if(i%5===3)beam(W-14,300,Math.atan2(B.y-300,B.x-W+14),46,.85,{c:'#8e6bbf'})}},
+    {say:'번번이 죄송합니다 ㅋㅋㅋㅋㅋ',gap:.1,n:54,fire:(p,i)=>{for(let k=0;k<3;k++)shot(k?'~ㅋ':'~번',p.x,p.y+10,(i<27?i:54-i)*.2+k*2.094,195,{r:10});if(i%14===13)fan('~번',p,3,.3,250,{r:10})}}]}
 ];
+const TRUTH=6; // 일번둘기의 보스 번호. 층은 그대로 5층이고 보스만 하나 더 있음
+function wall(p,i){ // '반려' 도장이 한 줄로 내려오고, 한 곳만 비어 있음. 빈 곳은 바로 앞줄에서 닿을 만한 거리로만 옮겨 감
+  const from=i?B.gap:B.x,side=from<150?1:from>W-150?-1:rand(2)?1:-1;
+  B.gap=Math.max(75,Math.min(W-75,from+side*(60+rand(90))));
+  for(let x=20;x<W;x+=44)if(Math.abs(x-B.gap)>62)shot('~반려',x,64,DOWN,185,{r:13});
+}
 
 function startBoss(){
-  const s=S.stage,d=BOSSES[s];
+  const n=S.truth?TRUTH:S.stage,d=BOSSES[n];
   sprites={}; // 글꼴을 다 받은 뒤의 모양으로 다시 그림
-  B={d,hp:d.hp,max:d.hp,t:0,x:W/2,y:H-90,tx:W/2,ty:H-90,inv:1.5,ult:0,gauge:0,fire:0,ammo:[],shots:[],beams:[],hurt:0,endT:0,
+  B={d,n,hp:d.hp,max:d.hp,t:0,x:W/2,y:H-90,tx:W/2,ty:H-90,inv:1.5,ult:0,gauge:0,fire:0,ammo:[],shots:[],beams:[],hurt:0,endT:0,
     parts:d.duo?[{x:140,y:205,off:0},{x:340,y:205,off:0}]:[{x:W/2,y:205,off:0}],m:-1,mt:0,mi:0,line:'',lineT:0};
   S.bits=[];S.pops=[];S.shake=0;drag=null;keys={};
   nextMove();play();mode='boss';shop();sfx('boss');
 }
-function nextMove(){B.m=(B.m+1)%B.d.moves.length;B.mt=-.8;B.mi=0;const m=B.d.moves[B.m];B.line=m.say;B.who=m.who||0;if(B.t>0)sfx('say',[1.3,1.6,1,.9,.7,1.15][S.stage])} // 보스마다 다른 말소리
+function nextMove(){B.m=(B.m+1)%B.d.moves.length;B.mt=-.8;B.mi=0;const m=B.d.moves[B.m];B.line=m.say;B.who=m.who||0;if(B.t>0)sfx('say',[1.3,1.6,1,.9,.7,1.15,.6][B.n])} // 보스마다 다른 말소리
 function ultButton(){
   const b=$('up'),g=B?B.gauge:0,on=mode==='boss'&&g>=100;
   const t=B&&B.ult>0?'무적! 다 덤벼라!':on?'꿈 게이지 발동!'+(touch?'':' (스페이스바)'):'꿈 게이지 모으는 중 '+Math.floor(g)+'%';
@@ -524,8 +552,18 @@ function hurt(){
 function updateBoss(dt){
   S.bits=S.bits.filter(b=>{if(b.life!==undefined)b.life-=dt;return !(b.life<=0)});
   B.t+=dt;
-  if(mode==='bossEnd'){B.endT+=dt;if(rand(4)===0)B.parts.forEach(p=>puff(p.x+rand(80)-40,p.y+rand(80)-40,'#ffd23f',2));if(B.endT>1.9)bossCleared();return}
-  const s=S.stage,half=B.hp<B.max/2;
+  if(mode==='bossEnd'){
+    const was=B.endT;B.endT+=dt;
+    if(B.n===TRUTH-1&&B.endT>MORPH.laugh){ // 쓰러진 줄 알았던 일둘기가 일번둘기로 변신
+      const at=k=>was<MORPH[k]&&B.endT>=MORPH[k];
+      if(at('laugh')){B.line='…ㅋ';sfx('say',.6)}
+      if(at('rise')){B.line='ㅋㅋㅋㅋㅋㅋㅋㅋ';S.shake=.8;sfx('morph')}
+      if(at('slam')){S.shake=1.1;sfx('slam');const p=B.parts[0];puff(p.x,p.y,'#e63946',30);puff(p.x,p.y,'#1d1a14',20);try{if(navigator.vibrate)navigator.vibrate([60,40,200])}catch(e){}}
+      if(B.endT>MORPH.end)bossCleared();
+      return;
+    }
+if(rand(4)===0)B.parts.forEach(p=>puff(p.x+rand(80)-40,p.y+rand(80)-40,'#ffd23f',2));if(B.endT>1.9)bossCleared();return}
+  const s=B.n,half=B.hp<B.max/2;
   B.inv=Math.max(0,B.inv-dt);B.ult=Math.max(0,B.ult-dt);B.hurt=Math.max(0,B.hurt-dt);
   // 장둘기
   const kx=(keys.r?1:0)-(keys.l?1:0),ky=(keys.d?1:0)-(keys.u?1:0);
@@ -577,7 +615,7 @@ function updateBoss(dt){
   ultButton();
 }
 function beatBoss(){
-  const s=S.stage;sfx('down');mode='bossEnd';B.endT=0;B.shots.forEach(b=>puff(b.x,b.y,'#ffd23f',1));B.shots=[];B.beams=[];B.ammo=[];B.line=B.d.cry;B.who=0;S.shake=1;
+  const s=B.n;sfx('down');mode='bossEnd';B.endT=0;B.shots.forEach(b=>puff(b.x,b.y,'#ffd23f',1));B.shots=[];B.beams=[];B.ammo=[];B.line=B.d.cry;B.who=0;S.shake=1;
   S.bonus=100+60*s;S.timeBonus=300*(s+1)+Math.ceil(Math.max(0,60+s*10-B.t))*(5+s*3);
   S.pts+=S.bonus;S.score+=S.bonus+S.timeBonus;S.lives++;ultButton();
   try{if(navigator.vibrate)navigator.vibrate(200)}catch(e){}
@@ -595,7 +633,7 @@ function sprite(k){ // 탄환 그림은 한 번만 그려 두고 다시 씀
   else ART[k]();
   ctx=keep;return sprites[k]=c;
 }
-const WORD={'?':'#4361ee','ㅋ':'#e85d04','노맞':'#2a9d8f'};
+const WORD={'1':'#4361ee','계약':'#2a9d8f','?':'#4361ee','ㅋ':'#e85d04','노맞':'#2a9d8f'};
 function word(s){ // 글자 탄환은 흰 테두리로 배경에서 떼어 냄
   const z=s.length>1?21:27;text(s,0,1,z,'#fff',9);
   ctx.strokeStyle='#fff';ctx.lineWidth=8;ctx.strokeText(s,0,1);text(s,0,1,z,WORD[s]||'#d00000',3);
@@ -630,11 +668,12 @@ const LOOK=[
   {body:'#b8c0cc',wing:'#2b2d42',neck:'#8e6bbf'},
   {body:'#9db4c0',wing:'#5c7f8f',neck:'#4f9d8a'},
   {body:'#c08a6a',wing:'#7f4f34',neck:'#c1121f'},
-  {body:'#8d99ae',wing:'#22222e',neck:'#4f9d8a'}
+  {body:'#8d99ae',wing:'#22222e',neck:'#4f9d8a'},
+  {body:'#adb5bd',wing:'#868e96',neck:'#4f9d8a'} // 1번 비둘기와 같은 깃털
 ];
 function bossBird(i,x,y,s,face,o){ // 옆모습 비둘기에 보스마다 소품을 얹음
   const c=LOOK[i];o=o||{};
-  pigeon({x,y,s,face,body:o.hit?'#fff':c.body,wing:c.wing,neck:c.neck,mad:i===4||i===0,face2:o.hit?'#fff':i===4?'#ff8787':null});
+  pigeon({x,y,s,face,body:o.hit?'#fff':c.body,wing:c.wing,neck:c.neck,mad:i===4||i===0||i===6,wide:i===6,face2:o.hit?'#fff':i===4?'#ff8787':null});
   ctx.save();ctx.translate(x,y);ctx.scale(s*face,s);ctx.strokeStyle='#1d1a14';ctx.lineWidth=1.8;ctx.lineJoin='round';
   if(i===0){ // 위생모, 앞치마, 국자
     el(4,-31,6,6,'#fff',1);el(17,-31,6,6,'#fff',1);el(11,-34,7,7,'#fff',1);box(2,-29,18,8,2,'#fff',1.8);
@@ -656,6 +695,11 @@ function bossBird(i,x,y,s,face,o){ // 옆모습 비둘기에 보스마다 소품
     ctx.fillStyle='#17121f';ctx.beginPath();ctx.moveTo(7,-5);ctx.quadraticCurveTo(-14,-6,-28,20+Math.sin(clock*4)*2);ctx.lineTo(-2,22);ctx.quadraticCurveTo(4,8,7,-5);ctx.fill();ctx.stroke();line([4,-4,15,-2],'#c1121f',3);
     line([3,-17,21,-17],'#1d1a14',2.6);rr(8,-19,12,7.500,2.5);ctx.fillStyle='#1d1a14';ctx.fill();line([10.500,-17,13,-17],'#fff',1.3);
     ctx.save();ctx.translate(22,9);ctx.scale(.55,.55);ctx.lineWidth=2.6;ART.pot();ctx.restore();
+  }else if(i===6){ // 붉은 망토, 금색 1번 메달, 벗겨져 깨진 선글라스
+    ctx.fillStyle='#9d0208';ctx.beginPath();ctx.moveTo(7,-5);ctx.quadraticCurveTo(-16,-10,-34,16+Math.sin(clock*5)*3);ctx.lineTo(-25,16);ctx.lineTo(-22,25+Math.sin(clock*5+1)*2);ctx.lineTo(-13,18);ctx.lineTo(-6,24);ctx.quadraticCurveTo(3,8,7,-5);ctx.fill();ctx.stroke();
+    line([3,-4,16,-2],'#ffd23f',3.4);el(12,8,8.5,8.5,'#ffd23f',1);
+    ctx.save();ctx.translate(12,8.5);ctx.scale(face<0?-1:1,1);text('1번',0,0,8,'#1d1a14');ctx.restore();
+    ctx.save();ctx.translate(8,-24);ctx.rotate(-.35);line([-6,0,12,0],'#1d1a14',2.4);rr(-1,-2,12,8,2.4);ctx.fillStyle='#5c677d';ctx.fill();ctx.stroke();line([4,-1,6,2,4,5],'#fff',1);line([6,2,9,1],'#fff',1);ctx.restore();
   }
   ctx.restore();
 }
@@ -674,9 +718,9 @@ function cat(x,y,s,who,o){ // 앞모습 냥이. 0 채욱냥이(치즈), 1 영준
 }
 function portrait(i){ // 보스 소개 그림
   const c=document.createElement('canvas'),keep=ctx;c.width=480;c.height=360;ctx=c.getContext('2d');ctx.scale(2,2);
-  rr(2,2,236,176,14);ctx.fillStyle=i===5?'#3a1c4a':STAGES[i].bg;ctx.fill();ctx.save();ctx.clip();
-  ctx.fillStyle=i===5?'rgba(230,57,70,.28)':'rgba(255,255,255,.4)';for(let k=0;k<12;k++){const a=k*Math.PI/6;ctx.beginPath();ctx.moveTo(120,96);ctx.lineTo(120+Math.cos(a)*220,96+Math.sin(a)*220);ctx.lineTo(120+Math.cos(a+.26)*220,96+Math.sin(a+.26)*220);ctx.fill()}
-  if(i===1){cat(74,98,1.9,0);cat(166,98,1.9,1)}else bossBird(i,i===5?108:114,i===5?108:124,i===0?2.6:2.8,1);
+  rr(2,2,236,176,14);ctx.fillStyle=i===6?'#2b0a10':i===5?'#3a1c4a':STAGES[i].bg;ctx.fill();ctx.save();ctx.clip();
+  ctx.fillStyle=i>=5?'rgba(230,57,70,'+(i===6?.45:.28)+')':'rgba(255,255,255,.4)';for(let k=0;k<12;k++){const a=k*Math.PI/6;ctx.beginPath();ctx.moveTo(120,96);ctx.lineTo(120+Math.cos(a)*220,96+Math.sin(a)*220);ctx.lineTo(120+Math.cos(a+.26)*220,96+Math.sin(a+.26)*220);ctx.fill()}
+  if(i===1){cat(74,98,1.9,0);cat(166,98,1.9,1)}else bossBird(i,i>=5?108:114,i>=5?108:124,i===0?2.6:2.8,1);
   ctx.restore();ctx.strokeStyle='#1d1a14';ctx.lineWidth=4;rr(2,2,236,176,14);ctx.stroke();ctx=keep;
   return c.toDataURL();
 }
@@ -695,27 +739,43 @@ function drawBeams(){
   }
 }
 function drawArena(){
-  const s=S.stage,c=STAGES[s],dark=s===5,sc=(B.t*70)%80;
-  ctx.fillStyle=dark?'#4a3357':c.bg;ctx.fillRect(0,0,W,H);
+  const s=S.stage,c=STAGES[s],dark=s===5,red=B.n===TRUTH,sc=(B.t*70)%80;
+  ctx.fillStyle=red?'#4a1a24':dark?'#4a3357':c.bg;ctx.fillRect(0,0,W,H);
   ctx.fillStyle=dark?'rgba(255,255,255,.05)':'rgba(29,26,20,.05)';
   for(let y=-1;y<9;y++)for(let x=0;x<6;x++)if((x+y)&1)ctx.fillRect(x*80,y*80+sc+((Math.floor(B.t*70/80)&1)?80:0)-80,80,80);
   // 양쪽 벽은 그 층의 벽돌, 아래로 흘러감
   for(let y=-1;y<17;y++)for(let k=0;k<2;k++){ctx.fillStyle=(y+k)&1?c.brick:c.wall;ctx.fillRect(k?W-10:0,y*40+(B.t*140)%80-40,10,40)}
 }
+function drawMorph(){ // 넘어졌던 일둘기가 떠오르다가 일번둘기가 됨
+  const p=B.parts[0],t=B.endT,k=Math.max(0,Math.min(1,(t-MORPH.rise)/(MORPH.slam-MORPH.rise))),done=t>=MORPH.slam;
+  ctx.fillStyle='rgba(10,5,15,'+Math.min(.6,(t-MORPH.laugh)*.8)+')';ctx.fillRect(-20,0,W+40,H);
+  const x=p.x,y=p.y+70*(1-k),R=done?90+Math.sin(clock*14)*8:k*80;
+  if(R>0){ctx.save();ctx.translate(x,y);ctx.rotate(clock*1.5);ctx.fillStyle='rgba(230,57,70,.45)';for(let i=0;i<10;i++){ctx.rotate(Math.PI/5);ctx.beginPath();ctx.moveTo(-9,0);ctx.lineTo(0,-R*1.5);ctx.lineTo(9,0);ctx.fill()}ctx.restore();el(x,y,R,R,'rgba(230,57,70,.4)')}
+  ctx.save();ctx.translate(x+(k>0&&!done?Math.sin(clock*70)*5*k:0),y);ctx.rotate(2.2*(1-k));
+  bossBird(done?TRUTH:TRUTH-1,0,0,done?2.6:2.2+k*.3,B.x<x?-1:1,{hit:!done&&k>.35&&Math.floor(clock*(8+k*14))%2===0});ctx.restore();
+}
+function morphName(){ // '일'과 '둘기' 사이로 숨어 있던 '번'이 꽂힘
+  const t=B.endT;if(t<MORPH.rise)return;
+  const k=Math.min(1,(t-MORPH.rise)/.9),q=Math.max(0,Math.min(1,(t-MORPH.slam+.22)/.22)),y=380,z=74,g=k*k*(3-2*k)*z*.45;
+  ctx.globalAlpha=Math.min(1,k*3);text('일',W/2-z*.9-g,y,z,'#fff',12,'center',1);text('둘기',W/2+z*.45+g,y,z,'#fff',12,'center',1);ctx.globalAlpha=1;
+  if(q>0){ctx.save();ctx.translate(W/2-z*.45,y);ctx.scale(4-3*q,4-3*q);ctx.globalAlpha=q;text('번',0,0,z,'#ff4d6d',12,'center',1);ctx.restore()}
+  if(t>=MORPH.slam){const f=1-(t-MORPH.slam)/.35;if(f>0){ctx.fillStyle='rgba(255,255,255,'+f*.9+')';ctx.fillRect(0,58,W,H)}text('사실은 1번 비둘기!',W/2,y+66,24,'#ffd23f',7,'center',1)}
+}
 function drawBoss(){
-  const s=S.stage,end=mode==='bossEnd',m=B.d.moves[B.m];
+  const s=B.n,end=mode==='bossEnd',m=B.d.moves[B.m],morph=end&&s===TRUTH-1&&B.endT>MORPH.laugh;
   ctx.save();if(S.shake>0)ctx.translate(Math.sin(clock*75)*S.shake*9,Math.cos(clock*61)*S.shake*5);
   drawArena();
-  if(m.spy&&!end){ // 일둘기가 일러바친 1번, 2번 비둘기가 양옆에서 노려봄
-    [[1,18],[2,W-18]].forEach(q=>{const L=q[0]===1;pigeon({x:q[1],y:300,s:1.5,face:L?1:-1,body:L?'#adb5bd':'#d6ccc2',wing:L?'#868e96':'#b08968',neck:L?'#4f9d8a':'#8e6bbf',wide:true,mad:true});box(L?4:W-44,338,40,19,6,'#fff',2);text(q[0]+'번',L?24:W-24,348.500,12,'#1d1a14')});
+  if((m.spy||m.two)&&!end){ // 일둘기가 일러바친 1번, 2번 비둘기가 양옆에서 노려봄 (일번둘기는 2번만 부름)
+    (m.two?[[2,W-18]]:[[1,18],[2,W-18]]).forEach(q=>{const L=q[0]===1;pigeon({x:q[1],y:300,s:1.5,face:L?1:-1,body:L?'#adb5bd':'#d6ccc2',wing:L?'#868e96':'#b08968',neck:L?'#4f9d8a':'#8e6bbf',wide:true,mad:true});box(L?4:W-44,338,40,19,6,'#fff',2);text(q[0]+'번',L?24:W-24,348.500,12,'#1d1a14')});
   }
   drawBeams();
-  B.ammo.forEach(a=>put(s===5?'lid':'tool'+S.tool,a.x,a.y,s===5||S.tool===0||S.tool===3?a.a:0,.8));
-  B.parts.forEach((p,i)=>{
-    const k=end?B.endT:0,x=p.x,y=p.y+k*k*70,h=p.hit>0;
+  B.ammo.forEach(a=>put(s>=5?'lid':'tool'+S.tool,a.x,a.y,s>=5||S.tool===0||S.tool===3?a.a:0,.8));
+  if(morph)drawMorph();
+  else B.parts.forEach((p,i)=>{
+    const k=end?Math.min(B.endT,s===TRUTH-1?1:9):0,x=p.x,y=p.y+k*k*70,h=p.hit>0;
     ctx.save();ctx.translate(x,y);ctx.rotate(k*(i?-2.2:2.2));ctx.globalAlpha=Math.max(0,1-Math.max(0,k-1.1)/.8);
     if(B.hp<B.max/2&&!end){ctx.fillStyle='rgba(230,57,70,.22)';ctx.beginPath();ctx.arc(0,0,62+Math.sin(clock*12)*6,0,7);ctx.fill()}
-    if(B.d.duo)cat(0,0,1.65,i,{hit:h});else bossBird(s,0,0,s===4?2.5:2.2,B.x<x?-1:1,{hit:h});
+    if(B.d.duo)cat(0,0,1.65,i,{hit:h});else bossBird(s,0,0,s===6?2.6:s===4?2.5:2.2,B.x<x?-1:1,{hit:h});
     ctx.restore();ctx.globalAlpha=1;
     if(B.d.duo&&!end){text(B.d.duo[i],x,y+58,15,'#fff',4)}
   });
@@ -729,11 +789,11 @@ function drawBoss(){
     el(B.x,B.y,5,5,'#fff');el(B.x,B.y,3,3,'#e63946'); // 실제로 맞는 자리
   }
   B.shots.forEach(b=>put(b.k,b.x,b.y,b.a));
-  if(end||B.mt<1.9)bubble(B.line,B.parts[B.who].x,B.d.duo?100:82);
+  if(morph?B.endT<MORPH.slam:end||B.mt<1.9)bubble(B.line,B.parts[B.who].x,B.d.duo?100:82);
   ctx.restore();
   // 위쪽 정보: 보스 이름, 라이프, 보스 체력
   ctx.fillStyle='#1d1a14';ctx.fillRect(0,0,W,58);
-  text((STAGES[s].short||STAGES[s].name)+' 보스 '+B.d.name,14,21,17,'#fff',0,'left');
+  text(s===TRUTH?'진짜 최종 보스 '+B.d.name:(STAGES[s].short||STAGES[s].name)+' 보스 '+B.d.name,14,21,17,'#fff',0,'left');
   text(S.lives>4?'♥×'+S.lives:'♥'.repeat(Math.max(0,S.lives)),W-14,21,20,'#ff4d6d',0,'right');
   ctx.fillStyle='#4a453b';ctx.fillRect(0,40,W,18);ctx.fillStyle=B.hp<B.max/2?'#ff4d6d':'#f77f00';ctx.fillRect(0,40,W*B.hp/B.max,18);text('HP '+Math.ceil(B.hp)+' / '+B.max,W/2,50,13,'#fff',3);
   // 아래쪽 꿈 게이지
@@ -741,7 +801,8 @@ function drawBoss(){
   box(14,H-22,W-28,14,7,'#1d1a14',2);if(g>.02){rr(16,H-20,(W-32)*g,10,5);ctx.fillStyle=full&&Math.floor(clock*8)%2?'#fff':'#ffd23f';ctx.fill()}
   if(full)text(touch?'꿈 게이지 가득! 아래 버튼!':'꿈 게이지 가득! 스페이스바!',W/2,H-36,17,'#ffd23f',5);
   S.pops.forEach(p=>{ctx.globalAlpha=Math.min(1,(.9-p.t)*3);text(p.text,p.x,p.y,p.size,p.color,6,'center',1);ctx.globalAlpha=1});
-  if(end)text('보스 격파!',W/2,330,52,'#ffd23f',10,'center',1);
+  if(morph)morphName();
+  else if(end)text('보스 격파!',W/2,330,52,'#ffd23f',10,'center',1);
 }
 
 let last=0;
@@ -750,7 +811,7 @@ function loop(ts){
   const dt=Math.min(.033,(ts-last)/1000||0);last=ts;
   update(dt);
   // 층마다, 보스마다 다른 음악. tune은 사이사이 안내 화면의 음악
-  BGM.play(mode==='boss'||mode==='bossEnd'?'db'+(S.stage+1):mode==='play'||mode==='clear'?'dr'+(S.stage+1):tune);
+  BGM.play(mode==='bossEnd'&&B.n===TRUTH-1&&B.endT>MORPH.laugh?null:mode==='boss'||mode==='bossEnd'?'db'+(B.n+1):mode==='play'||mode==='clear'?'dr'+(S.stage+1):tune);
   ctx.setTransform(dpr,0,0,dpr,0,0);draw();
 }
 function fit(){
