@@ -24,6 +24,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .ov h2{font:400 40px/1.05 "Black Han Sans",sans-serif;margin:0;color:var(--gold)}
 .ov p{margin:0;font-size:15px;max-width:26em}
 button{font:400 22px "Black Han Sans",sans-serif;background:var(--accent);color:#fff;border:3px solid #fff;border-radius:14px;padding:10px 28px;min-height:48px;cursor:pointer;-webkit-appearance:none}
+#box.sm .ov{padding:10px}#box.sm .ov>*+*{margin-top:8px}#box.sm .ov h2{font-size:30px}#box.sm .ov p{font-size:13px}
 .ctl{font-size:14px;background:rgba(255,255,255,.14);padding:6px 12px;border-radius:10px}
 </style>
 </head>
@@ -273,7 +274,7 @@ function fit(){
   const tube=TUBE.room(); // 유튜브 플레이어 자리
   const aw=Math.min(window.innerWidth-tube.w-24,520),ah=window.innerHeight-tube.h-hd-18;
   let w=aw,h=w*H/W;if(h>ah){h=ah;w=h*W/H}
-  const b=$('box');b.style.width=Math.floor(w)+'px';b.style.height=Math.floor(h)+'px';
+  const b=$('box');b.style.width=Math.floor(w)+'px';b.style.height=Math.floor(h)+'px';b.className=h<480?'sm':'';
 }
 fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));
 TUBE.use('UfvobalMOsk'); // 이 게임의 배경음악
