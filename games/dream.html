@@ -99,8 +99,9 @@ const warnOf=s=>(.67-lv(s)*.055)*(.8+Math.random()*.4);
 const lookOf=s=>.9+Math.random()*.7+lv(s)*.04;
 const askOf=s=>2.4+Math.random()*.9+lv(s)*.12;
 const askRate=s=>s<1?0:Math.min(.45,.12+lv(s)*.055);
-const ASK=['기안 써오세요!','업체 계약 어떻게 됐어요?'];
-const PEEK=['음?','…?','흠.'];
+// 비둘기 번호별 대사. ASK는 오래 볼 때, PEEK는 잠깐 볼 때
+const ASK={1:['왜 봤는데 인사를 안해요','효창종합사회복지관 기념품 받았는데 받아가요'],2:['기안 써오세요!','업체 계약 어떻게 됐어요?']};
+const PEEK={1:['예! 예예!'],2:['음?','…?','흠.']};
 // ---- 아이작둘기: 장둘기가 손을 놓고 있으면 나타나 부순 벽을 조금씩 고침 ----
 const FIX_FROM=2;   // 나타나기 시작하는 스테이지(2 = 3단계인 2층)
 const FIX_WAIT=1.1; // 마지막으로 부순 뒤 이만큼(초) 쉬면 나타남
@@ -113,7 +114,7 @@ const CATCH=['장둘기 씨, 지금 뭐 하세요?!','딱 걸렸어요!','그 �
 let S,mode='menu',clock=0,tune='dr0'; // mode: menu, play, clear, boss, bossEnd, over
 function guard(id,s){return {id,st:'away',t:gapOf(s)*(id===1?.7:1.1),line:'',ask:false,since:0}}
 function newRun(){
-  S={stage:0,lives:3,score:0,pts:0,tool:0,hits:0,gain:0,lastHit:-1,swing:0,safe:0,bits:[],pops:[],shake:0,clearT:0,askN:rand(2)};
+  S={stage:0,lives:3,score:0,pts:0,tool:0,hits:0,gain:0,lastHit:-1,swing:0,safe:0,bits:[],pops:[],shake:0,clearT:0,askN:{1:rand(2),2:rand(2)}};
   setStage(0);
 }
 function setStage(i){
@@ -220,7 +221,7 @@ function updateGuard(g,dt){
     g.st='look';g.since=0;g.mad=false;
     g.ask=o.st!=='look'&&Math.random()<askRate(s);
     sfx(g.ask?'ask':'look',g.id===1?1:.85);
-    g.line=g.ask?ASK[S.askN++%ASK.length]:PEEK[rand(PEEK.length)];
+    const say=(g.ask?ASK:PEEK)[g.id];g.line=g.ask?say[S.askN[g.id]++%say.length]:say[rand(say.length)];
     g.t=g.ask?askOf(s):lookOf(s);
   }else{g.st='away';g.t=gapOf(s);g.mad=false}
 }
@@ -551,7 +552,7 @@ const BOSSES=[
     {say:'북카페는 제 꺼예요.',gap:.62,n:8,fire:(p,i)=>i%2?fan('book',p,4,.24,235,SPIN):ring('book',p,16,180,SPIN,i*.2)},
     {say:'자꾸 이러시면 식물 던집니다?',gap:.6,n:9,fire:p=>{const d=Math.hypot(B.x-p.x,B.y-p.y);fan('pot',p,1,0,250,{r:14,spin:5,fuse:Math.max(.5,(d-70)/250)})}},
     {say:'ㅋㅋㅋㅋㅋㅋㅋㅋ',gap:.095,n:50,fire:(p,i)=>{for(let k=0;k<3;k++)shot('~ㅋ',p.x,p.y+10,i*.21+k*2.094,190,{r:10});if(i%12===11)fan('book',p,1,0,280,SPIN)}}]},
-  // 진짜 최종 보스. 1번 비둘기가 층마다 하던 말을 그대로 함
+  // 진짜 최종 보스. 정체는 1번 비둘기
   {name:'일번둘기',hp:650,cry:'제가 1번인데… 2번으로 밀리다니…',moves:[
     {say:'제가 저한테 일러바친 겁니다 ㅋㅋㅋ',gap:.62,n:9,fire:(p,i)=>i%3===2?fan('~ㅋ',p,5,.26,225,{r:10}):ring('~1',p,15,178,{r:9},i*.21)},
     {say:'기안 반려! 다시 써오세요!',gap:1.05,n:6,fire:wall},
