@@ -11,11 +11,10 @@
     bookcafe: { title: '랜덤 북카페',     url: 'games/bookcafe.html', fmt: function (s) { return Math.round(s) + '점'; } },
     ring:     { title: '인지의 제왕',     url: 'games/ring.html',     fmt: function (s) { return Math.round(s) + '점'; } },
     club:     { title: '동아리 운영 게임', url: 'games/club.html',     fmt: function (s) { return Math.round(s) + '점'; } },
-    // minV: 이 게임을 받아 주는 랭킹 스크립트 버전
-    parking:  { title: '상둘기의 주차전쟁', url: 'games/parking.html', minV: 3, fmt: function (s) { return Math.round(s) + '점'; } },
-    boxes:    { title: '찬둘기의 위태위태 후원품 상자 쌓기', url: 'games/boxes.html', minV: 3, fmt: function (s) { return Math.round(s) + '상자'; } },
-    dream:    { title: '장둘기의 꿈', url: 'games/dream.html', minV: 3, fmt: function (s) { return Math.round(s) + '점'; } },
-    magpie:   { title: '까치와의 전쟁', url: 'games/magpie.html', minV: 3, fmt: function (s) { return Math.round(s) + '점'; } }
+    parking:  { title: '상둘기의 주차전쟁', url: 'games/parking.html', fmt: function (s) { return Math.round(s) + '점'; } },
+    boxes:    { title: '찬둘기의 위태위태 후원품 상자 쌓기', url: 'games/boxes.html', fmt: function (s) { return Math.round(s) + '상자'; } },
+    dream:    { title: '장둘기의 꿈', url: 'games/dream.html', fmt: function (s) { return Math.round(s) + '점'; } },
+    magpie:   { title: '까치와의 전쟁', url: 'games/magpie.html', fmt: function (s) { return Math.round(s) + '점'; } }
   };
   var ORDER = ['pigeon', 'bookcafe', 'ring', 'club', 'parking', 'boxes', 'dream', 'magpie'];
 
@@ -42,7 +41,7 @@
   }
 
   // ---- 랭킹 ----
-  var serverV = null; // 2면 게임별 랭킹 지원하는 새 스크립트
+  var serverV = null, MIN_V = 3; // 3부터 새 게임 id를 재배포 없이 받음
 
   function request(opts) {
     var ctrl = window.AbortController ? new AbortController() : null;
@@ -57,57 +56,95 @@
     }).then(function (j) { clearTimeout(tm); return j; }, function (e) { clearTimeout(tm); throw e; });
   }
 
-  function localKey(game) { return 'pw-rank-' + game; }
-  function localTop(game) {
-    var a;
-    try { a = JSON.parse(lsGet(localKey(game), '[]')) || []; } catch (e) { a = []; }
-    if (game === 'pigeon' && !(a.length > 0)) { // 예전 일둘기 기록 옮겨오기
-      try { a = (JSON.parse(lsGet('aya-rank', '[]')) || []).map(function (r) { return { name: r.name, score: r.time, detail: r.stage + '단계', key: r.key }; }); } catch (e) {}
-    }
-    // 저장된 값이 깨져 있어도 화면이 멈추지 않게 쓸 수 있는 기록만 남김
-    return Array.isArray(a) ? a.filter(function (r) { return r && isFinite(r.score); }) : [];
+  // 주간 랭킹: 한국 시간 월요일 0시에 새로 시작.
+  // 서버가 새 게임 id를 재배포 없이 받으므로, 주마다 'ringw' + 주 번호(영문 3자) 같은 id로 따로 저장함
+  var DAY = 86400000, KST = 9 * 3600000;
+  function weekNow() { return Math.floor((Math.floor((Date.now() + KST) / DAY) + 3) / 7); } // 1970-01-01은 목요일
+  function weekLabel(w) {
+    function f(d) { var t = new Date(d * DAY); return (t.getUTCMonth() + 1) + '월 ' + t.getUTCDate() + '일'; }
+    return f(w * 7 - 3) + '(월) ~ ' + f(w * 7 + 3) + '(일)';
   }
-  function saveLocal(game, row) {
-    var a = localTop(game).filter(function (r) { return !row.key || r.key !== row.key; });
-    a.push(row);
-    a.sort(function (x, y) { return y.score - x.score; });
-    lsSet(localKey(game), JSON.stringify(a.slice(0, 10)));
+  // week가 없으면 전체 랭킹
+  function boardId(game, week) {
+    if (!week) return game;
+    var c = '';
+    for (var i = 0, n = week; i < 3; i++, n = Math.floor(n / 26)) c = String.fromCharCode(97 + n % 26) + c;
+    return game + 'w' + c;
   }
 
+  function localKey(game, week) { return 'pw-rank2-' + (week ? 'week-' : '') + game; }
+  function localTop(game, week) {
+    var a;
+    try { a = JSON.parse(lsGet(localKey(game, week), '[]')); } catch (e) { a = []; }
+    // 저장된 값이 깨져 있어도 화면이 멈추지 않게 쓸 수 있는 기록만 남김
+    return Array.isArray(a) ? a.filter(function (r) { return r && isFinite(r.score) && (!week || r.week === week); }) : [];
+  }
+  function saveLocal(game, row, week) {
+    var a = localTop(game, week).filter(function (r) { return !row.key || r.key !== row.key; });
+    a.push({ name: row.name, score: row.score, detail: row.detail, key: row.key, week: week || 0 });
+    a.sort(function (x, y) { return y.score - x.score; });
+    lsSet(localKey(game, week), JSON.stringify(a.slice(0, 10)));
+  }
+  // 2026-12-29 랭킹 초기화 전에 이 기기에 남은 기록 지우기
+  try {
+    ORDER.forEach(function (id) { localStorage.removeItem('pw-rank-' + id); });
+    localStorage.removeItem('aya-rank');
+  } catch (e) {}
+
   // 공용 랭킹 TOP 10. {rows, shared, note}
-  function top(game) {
-    return request({ url: RANK_URL + '?game=' + encodeURIComponent(game) }).then(function (j) {
+  function top(game, week) {
+    return request({ url: RANK_URL + '?game=' + boardId(game, week) }).then(function (j) {
       if (!j || !Array.isArray(j.top)) throw new Error('bad response');
       serverV = j.v || 1;
-      if (serverV < 2) {
-        if (game !== 'pigeon') return { rows: localTop(game), shared: false, note: '공용 랭킹 서버 업데이트 전이라 이 기기 기록만 보여요' };
-        return { rows: (j.top || []).map(function (r) { return { name: r.name, score: r.time, detail: r.stage + '단계', key: r.key }; }), shared: true };
-      }
-      if (serverV < (GAMES[game].minV || 2)) return { rows: localTop(game), shared: false, note: '공용 랭킹 서버 업데이트 전이라 이 기기 기록만 보여요' };
-      return { rows: j.top || [], shared: true };
+      if (serverV < MIN_V) return { rows: localTop(game, week), shared: false, note: '공용 랭킹 서버 업데이트 전이라 이 기기 기록만 보여요' };
+      return { rows: j.top, shared: true };
     })['catch'](function () {
-      return { rows: localTop(game), shared: false, note: '공용 랭킹에 연결하지 못해서 이 기기 기록만 보여요' };
+      return { rows: localTop(game, week), shared: false, note: '공용 랭킹에 연결하지 못해서 이 기기 기록만 보여요' };
     });
   }
 
   // 응답이 늦어 실패로 보여도 시트에는 저장됐을 수 있어서, 공용 TOP 10에 내 기록이 있는지 확인
-  function onBoard(game, key) {
-    return top(game).then(function (res) { return !!res.shared && res.rows.some(function (r) { return r.key === key; }); });
+  function onBoard(game, key, week) {
+    return top(game, week).then(function (res) { return !!res.shared && res.rows.some(function (r) { return r.key === key; }); });
   }
 
+  function send(game, row, week, retry) {
+    var id = boardId(game, week);
+    if (row.done[id]) return Promise.resolve(true); // 다시 등록할 때 이미 된 쪽은 건너뜀
+    return (retry ? onBoard(game, row.key, week) : Promise.resolve(false)).then(function (already) {
+      if (already) return true;
+      // 구글 시트는 순서를 기다리느라 늦을 수 있어 조금 더 기다림
+      return request({ method: 'POST', wait: 15000, body: JSON.stringify({ game: id, name: row.name, score: row.score, detail: row.detail, key: row.key }) })
+        .then(function (j) { return !(j && j.ok === false); }, function () { return onBoard(game, row.key, week); });
+    }).then(function (ok) { row.done[id] = ok; return ok; });
+  }
+
+  // 전체 랭킹과 row.week 주간 랭킹에 함께 등록. 둘 다 되어야 true
   function submit(game, row, retry) {
     saveLocal(game, row);
-    var sent = false;
-    var go = retry ? onBoard(game, row.key) : serverV === null ? top(game).then(function () { return false; }) : Promise.resolve(false);
-    return go.then(function (already) {
-      if (already) return { ok: true };
-      if (serverV >= 2 && serverV < (GAMES[game].minV || 2)) throw new Error('old server');
-      sent = true; // 구글 시트는 순서를 기다리느라 늦을 수 있어 조금 더 기다림
-      if (serverV >= 2) return request({ method: 'POST', wait: 15000, body: JSON.stringify({ game: game, name: row.name, score: row.score, detail: row.detail || '', key: row.key }) });
-      if (serverV === 1 && game === 'pigeon') return request({ method: 'POST', wait: 15000, body: JSON.stringify({ name: row.name, time: row.score, stage: parseInt(row.detail, 10) || 1, key: row.key }) });
-      sent = false;
-      throw new Error('no shared');
-    }).then(function (j) { return !(j && j.ok === false); }, function () { return sent ? onBoard(game, row.key) : false; });
+    saveLocal(game, row, row.week);
+    return (serverV === null ? top(game) : Promise.resolve()).then(function () {
+      if (serverV !== null && serverV < MIN_V) return false;
+      return Promise.all([send(game, row, 0, retry), send(game, row, row.week, retry)]).then(function (a) { return a[0] && a[1]; });
+    });
+  }
+
+  // 이번 주 / 전체 고르는 버튼. onPick(weekly)
+  function modeTabs(el, onPick) {
+    el.className = 'pw-mode';
+    el.setAttribute('role', 'group');
+    el.setAttribute('aria-label', '랭킹 기간');
+    el.innerHTML = '<button type="button" aria-pressed="true">이번 주</button><button type="button" aria-pressed="false">전체</button>';
+    var b = el.querySelectorAll('button');
+    function pick(i) {
+      b[i].setAttribute('aria-pressed', 'true'); b[1 - i].setAttribute('aria-pressed', 'false');
+      onPick(i === 0);
+    }
+    b[0].addEventListener('click', function () { pick(0); });
+    b[1].addEventListener('click', function () { pick(1); });
+  }
+  function caption(res, week) {
+    return (week ? weekLabel(week) + ' · ' : '') + (res.shared ? (week ? '월요일마다 새로 시작' : '모두가 함께 보는 공용 TOP 10') : res.note);
   }
 
   function listHTML(game, res, myKey) {
@@ -134,6 +171,10 @@
     '.pw-btn.alt{background:#ffd23f;color:#1d1a14}' +
     '.pw-btn:disabled{opacity:.6}' +
     '.pw-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}' +
+    '.pw-mode{display:inline-flex;border:3px solid #1d1a14;border-radius:14px;overflow:hidden;background:#fff}' +
+    '.pw-mode button{font:400 17px "Black Han Sans","Jua",sans-serif;background:#fff;color:#1d1a14;border:0;border-radius:0;margin:0;padding:6px 18px;min-height:44px;cursor:pointer;-webkit-appearance:none}' +
+    '.pw-mode button[aria-pressed=true]{background:#ffd23f}' +
+    '.pw-mode button:focus-visible{outline:3px solid #1d6fd1;outline-offset:-3px}' +
     '.pw-src{font-size:13px;opacity:.75;margin:4px 0 6px}' +
     '.pw-list{list-style:none;margin:0;padding:0;text-align:left}' +
     '.pw-list li{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:10px;font-size:15px}' +
@@ -162,22 +203,24 @@
       '<div class="pw-score">' + esc(g.fmt(opts.score)) + '</div>' +
       '<p class="pw-sub">' + esc(opts.message || '') + '</p>' +
       '<form class="pw-form"><input maxlength="10" placeholder="이름 (10자)" aria-label="랭킹에 남길 이름" autocomplete="nickname"><button class="pw-btn">랭킹 등록</button></form>' +
-      '<p class="pw-src">TOP 10 불러오는 중…</p><ol class="pw-list"></ol>' +
+      '<div data-mode></div><p class="pw-src">TOP 10 불러오는 중…</p><ol class="pw-list"></ol>' +
       '<div class="pw-row"><button type="button" class="pw-btn" data-a="again">다시 하기</button><a class="pw-btn alt" href="../index.html#rank-' + opts.game + '" style="text-decoration:none;display:inline-flex;align-items:center">게임 목록</a></div>' +
       '</div>';
     ov.hidden = false;
     var form = ov.querySelector('form'), input = form.querySelector('input'), btn = form.querySelector('button');
     var src = ov.querySelector('.pw-src'), list = ov.querySelector('.pw-list');
     input.value = lsGet('pw-name', lsGet('aya-name', ''));
-    var seq = 0, key = '';
-    function show(myKey, extra) {
-      var my = ++seq;
-      return top(opts.game).then(function (res) {
+    var seq = 0, row = null, weekly = true, extra = '';
+    function show() {
+      var my = ++seq, week = weekly ? (row ? row.week : weekNow()) : 0;
+      src.textContent = 'TOP 10 불러오는 중…';
+      return top(opts.game, week).then(function (res) {
         if (my !== seq) return; // 먼저 보낸 요청이 늦게 와서 새 목록을 덮지 않게
-        src.textContent = (extra ? extra + ' · ' : '') + (res.shared ? '모두가 함께 보는 공용 TOP 10' : res.note);
-        list.innerHTML = listHTML(opts.game, res, myKey);
+        src.textContent = (extra ? extra + ' · ' : '') + caption(res, week);
+        list.innerHTML = listHTML(opts.game, res, row && row.key);
       });
     }
+    modeTabs(ov.querySelector('[data-mode]'), function (w) { weekly = w; list.innerHTML = ''; show(); });
     show();
     form.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -185,11 +228,12 @@
       if (!name) { input.focus(); return; }
       lsSet('pw-name', name);
       btn.disabled = true; btn.textContent = '등록 중…'; input.disabled = true;
-      var retry = !!key; // 다시 등록할 때는 같은 기록으로
-      key = key || Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-      submit(opts.game, { name: name, score: opts.score, detail: opts.detail || '', key: key }, retry).then(function (ok) {
+      var retry = !!row; // 다시 등록할 때는 같은 기록으로
+      row = row || { name: name, score: opts.score, detail: opts.detail || '', key: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), week: weekNow(), done: {} };
+      submit(opts.game, row, retry).then(function (ok) {
         btn.textContent = ok ? '등록 완료' : '다시 등록'; btn.disabled = ok;
-        return show(key, ok ? '' : '공용 랭킹 등록에 실패해서 이 기기에만 저장했어요');
+        extra = ok ? '' : '공용 랭킹에 다 등록하지 못했어요. 다시 등록을 눌러 주세요';
+        return show();
       });
     });
     ov.querySelector('[data-a=again]').addEventListener('click', function () {
@@ -199,5 +243,5 @@
     });
   }
 
-  window.PW = { GAMES: GAMES, ORDER: ORDER, top: top, listHTML: listHTML, gameOver: gameOver, esc: esc, lsGet: lsGet, lsSet: lsSet };
+  window.PW = { GAMES: GAMES, ORDER: ORDER, top: top, listHTML: listHTML, modeTabs: modeTabs, caption: caption, weekNow: weekNow, gameOver: gameOver, esc: esc, lsGet: lsGet, lsSet: lsSet };
 })();

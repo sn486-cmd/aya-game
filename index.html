@@ -39,7 +39,7 @@ h2{font:400 30px/1.1 "Black Han Sans",sans-serif;margin:8px 0 14px}
 .tabs{display:flex;flex-wrap:wrap;margin:0 -4px 10px}
 .tabs button{margin:4px;font:400 17px "Black Han Sans",sans-serif;background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:999px;padding:6px 14px;min-height:44px;cursor:pointer;-webkit-appearance:none}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--gold)}
-#rsrc{font-size:13px;opacity:.75;margin:0 0 6px}
+#rsrc{font-size:13px;opacity:.75;margin:8px 0 6px}
 .pw-list{max-width:520px}
 footer{text-align:center;font-size:13px;opacity:.75;padding:0 16px 30px}
 footer button{font:inherit;font-weight:700;color:inherit;background:none;border:0;text-decoration:underline;min-height:44px;padding:0 8px;cursor:pointer}
@@ -80,6 +80,7 @@ footer button{font:inherit;font-weight:700;color:inherit;background:none;border:
   <section class="rank" id="rank">
     <h2>게임별 TOP 10</h2>
     <div class="tabs" role="tablist" id="tabs"></div>
+    <div id="rmode"></div>
     <p id="rsrc">불러오는 중…</p>
     <ol class="pw-list" id="rlist"></ol>
   </section>
@@ -88,8 +89,9 @@ footer button{font:inherit;font-weight:700;color:inherit;background:none;border:
 <div class="news" id="news" role="dialog" aria-modal="true" aria-labelledby="newsTitle" hidden>
   <div class="box">
     <h2 id="newsTitle">비둘기 월드 새 소식</h2>
-    <p class="date">2026년 12월 28일 업데이트</p>
+    <p class="date">2026년 12월 29일 업데이트</p>
     <ul>
+      <li><span class="kind">신규</span><div><b>주간 랭킹</b>매주 월요일에 새로 시작해요. 전체 랭킹도 초기화되어 모두 처음부터 다시 겨뤄요.</div></li>
       <li><span class="kind">신규</span><div><b>새 게임 3개</b>까치와의 전쟁, 장둘기의 꿈, 찬둘기의 위태위태 후원품 상자 쌓기</div></li>
       <li><span class="kind">추가</span><div><b>효과음</b>게임마다 어울리는 소리가 나요. 스피커 버튼으로 켜고 꺼요.</div></li>
       <li><span class="kind">추가</span><div><b>배경음악</b>게임과 단계마다 다른 음악이 나와요. 음표 버튼으로 켜고 꺼요. 인지의 제왕과 장둘기의 꿈은 새 곡으로 바뀌었어요.</div></li>
@@ -101,7 +103,7 @@ footer button{font:inherit;font-weight:700;color:inherit;background:none;border:
     <button type="button" class="today" id="newsToday">오늘 다시 보지 않기</button>
   </div>
 </div>
-<script src="common.js?v=7"></script>
+<script src="common.js?v=8"></script>
 <script src="bgm.js?v=3"></script>
 <script>
 (function(){
@@ -133,20 +135,21 @@ footer button{font:inherit;font-weight:700;color:inherit;background:none;border:
   document.getElementById('games').innerHTML=h;
   BGM.play('home');
 
-  var tabs=document.getElementById('tabs'),cur=null,seq=0;
+  var tabs=document.getElementById('tabs'),cur=null,seq=0,weekly=true;
   tabs.innerHTML=PW.ORDER.map(function(id){return '<button role="tab" data-g="'+id+'" aria-selected="false">'+PW.GAMES[id].title+'</button>'}).join('');
   function sel(id){
     if(PW.ORDER.indexOf(id)<0)id='pigeon';
-    cur=id;var my=++seq;
+    cur=id;var my=++seq,week=weekly?PW.weekNow():0;
     Array.prototype.forEach.call(tabs.querySelectorAll('button'),function(b){b.setAttribute('aria-selected',b.getAttribute('data-g')===id?'true':'false')});
     document.getElementById('rsrc').textContent='불러오는 중…';
     document.getElementById('rlist').innerHTML='';
-    PW.top(id).then(function(res){
+    PW.top(id,week).then(function(res){
       if(my!==seq)return;
-      document.getElementById('rsrc').textContent=res.shared?'모두가 함께 보는 공용 TOP 10':res.note;
+      document.getElementById('rsrc').textContent=PW.caption(res,week);
       document.getElementById('rlist').innerHTML=PW.listHTML(id,res);
     });
   }
+  PW.modeTabs(document.getElementById('rmode'),function(w){weekly=w;sel(cur)});
   tabs.addEventListener('click',function(e){var b=e.target.closest('button[data-g]');if(b)sel(b.getAttribute('data-g'))});
   function fromHash(){
     var m=/^#rank-(\w+)$/.exec(location.hash||'');
@@ -160,7 +163,7 @@ footer button{font:inherit;font-weight:700;color:inherit;background:none;border:
 <script>
 // 패치노트 팝업: 접속할 때 한 번 뜨고, "오늘 다시 보지 않기"를 누르면 그날은 안 뜸
 (function(){
-  var VER='2026-12-28-4'; // 패치노트를 새로 쓰면 이 값도 바꿀 것
+  var VER='2026-12-29-1'; // 패치노트를 새로 쓰면 이 값도 바꿀 것
   var KEY='pw-news';
   var box=document.getElementById('news'),ok=document.getElementById('newsOk'),today=document.getElementById('newsToday'),back=null;
   // 기기 시각의 날짜까지 함께 저장해서, 자정이 지나거나 새 패치노트가 나오면 다시 뜸
