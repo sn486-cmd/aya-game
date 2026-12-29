@@ -86,6 +86,11 @@
       late: [['tri', [460, 520, 260], .4, .34, 0, { a: .03, v: [11, .06] }], ['lp', [500, 120], .2, .4, .3]],
       busy: knock(300, .34),
       open: mix(notes('sq', '72 72 72 79', .09, .16, .13), notes('tri', '64 64 64 71', .09, .2, .2)),
+      hot: mix(bell(93, .3, .26), bell(93, .3, .26, .12), bell(93, .5, .26, .24)),                         // 급한 주문: 벨을 세 번
+      swap: [['tri', [420, 900], .13, .3, 0], ['tri', [900, 380], .2, .3, .14]],                           // 변덕
+      skip: [['sin', [1500, 700], .32, .26, 0, { a: .03, v: [9, .05] }]],                                  // 슬쩍 빠져나가는 휘파람
+      clear: mix(notes('sq', '72 76 79 84', .1, .15, .11), notes('tri', '60 64 67 72', .12, .2, .11)),
+      win: mix(notes('sq', '72 72 72 76 79 84', .13, .15, .14), notes('tri', '60 60 60 64 67 72', .15, .2, .14), bell(96, .8, .2, .84)),
       over: mix(knock(85, .8), knock(80, .8, .26), knock(70, .95, .52), [['saw', [240, 190, 130], .5, .24, .55, { f: [900, 500], q: 2, v: [24, .08] }]])
     },
     // 상둘기의 주차전쟁: 민원 전화, 경적, 엔진
@@ -185,7 +190,7 @@
     pigeon: { start: 1.6, shout1: 5.4, shout2: 8.2, shout3: 3.4, shout4: 1.8, shout5: 13, alert: 2.1, chick: 7.8, absent: 2.6, stage: 4, hit: 6.1, over: 1.4 },
     bookcafe: { start: 1.9, guest: 3.1, hot: 2.3, ice: 2.5, wrong: 5.7, late: 2, tick: 3.4, good: 1.8, end: 2.1 },
     ring: { start: 2.7, flap: 3.6, pass: 2.6, ring: 2.3, big: 1.9, lost: 3.4, hit: 2.4, over: 1.8 },
-    club: { start: 3.2, order: 1.6, ramen: 2.4, pay: 3.6, snack: 5.6, monitor: 1.1, tteok: 4, alba: 1.7, done: 2.1, deliver: 2.2, wrong: 2.6, late: 1.6, busy: 1.2, open: 2.7, over: 1.8 },
+    club: { start: 3.2, order: 1.6, ramen: 2.4, pay: 3.6, snack: 5.6, monitor: 1.1, tteok: 4, alba: 1.7, done: 2.1, deliver: 2.2, wrong: 2.6, late: 1.6, busy: 1.2, open: 2.7, hot: 1.6, swap: 2.4, skip: 1.8, clear: 4.2, win: 2.2, over: 1.8 },
     parking: { phone: 2.1, go: 5.3, step: 9.9, bump: 2.9, chase: 2.5, caught: 1.9, select: 2.6, slide: 5.6, honk: 2.1, warm: 2.4, found: 2, keys: 6.5, drive: 4.9, clear: 2.3, tick: 3.4, over: 4.7 },
     boxes: { start: 1.9, drop: 2.2, land: 2.2, fit: 2.3, shaky: 14, lost: 3, say: 1.6, tick: 3.4, crash: 2.4 },
     dream: { start: 2.7, dig0: 4.3, dig1: 4.3, dig2: 3.6, dig3: 2.2, dig4: 5, dig5: 5, dig6: 3.3, dig7: 1.4, warn: 1.9, look: 2.6, ask: 15, fixer: 1.1, fix: 2.2, flee: 1.8, caught: 1.8, up: 4, late: 2.6, wall: 2.3, reveal: 2.1, boss: 2, say: 4.6, hit: 2.3, hurt: 5.9, full: 2.8, ult: 2.2, beam: 7.9, down: 3.9, over: 1.6, win: 3, morph: 2.4, slam: 2.3 },
