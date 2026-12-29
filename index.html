@@ -39,7 +39,7 @@ h2{font:400 30px/1.1 "Black Han Sans",sans-serif;margin:8px 0 14px}
 .tabs{display:flex;flex-wrap:wrap;margin:0 -4px 10px}
 .tabs button{margin:4px;font:400 17px "Black Han Sans",sans-serif;background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:999px;padding:6px 14px;min-height:44px;cursor:pointer;-webkit-appearance:none}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--gold)}
-#rsrc{font-size:13px;opacity:.75;margin:0 0 6px}
+#rsrc{font-size:13px;opacity:.75;margin:8px 0 6px}
 .pw-list{max-width:520px}
 footer{text-align:center;font-size:13px;opacity:.75;padding:0 16px 30px}
 footer button{font:inherit;font-weight:700;color:inherit;background:none;border:0;text-decoration:underline;min-height:44px;padding:0 8px;cursor:pointer}
@@ -54,6 +54,10 @@ footer button{font:inherit;font-weight:700;color:inherit;background:none;border:
 .news .kind{flex:none;margin-right:10px;padding:1px 9px;font-size:13px;font-weight:900;background:var(--gold);border:2px solid var(--ink);border-radius:999px}
 .news .ok{display:block;width:100%;min-height:48px;font:400 20px "Black Han Sans",sans-serif;background:var(--accent);color:#fff;border:3px solid var(--ink);border-radius:12px;cursor:pointer;-webkit-appearance:none}
 .news .today{display:block;margin:4px auto 0;min-height:44px;padding:0 12px;font:inherit;font-size:14px;color:inherit;background:none;border:0;text-decoration:underline;cursor:pointer}
+.news .wk{flex:1;min-width:0}
+.news .wk small{display:block;font-size:13px;opacity:.75}
+.news .wk b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.news .pt{flex:none;margin-left:10px;font-weight:900}
 .news button:focus-visible{outline:3px solid #1d6fd1;outline-offset:2px}
 </style>
 </head>
@@ -80,6 +84,7 @@ footer button{font:inherit;font-weight:700;color:inherit;background:none;border:
   <section class="rank" id="rank">
     <h2>게임별 TOP 10</h2>
     <div class="tabs" role="tablist" id="tabs"></div>
+    <div id="rmode"></div>
     <p id="rsrc">불러오는 중…</p>
     <ol class="pw-list" id="rlist"></ol>
   </section>
@@ -90,6 +95,7 @@ footer button{font:inherit;font-weight:700;color:inherit;background:none;border:
     <h2 id="newsTitle">비둘기 월드 새 소식</h2>
     <p class="date">2026년 12월 29일 업데이트</p>
     <ul>
+      <li><span class="kind">신규</span><div><b>주간 랭킹</b>매주 월요일에 새로 시작하고, 금요일마다 1위를 알려 드려요. 전체 랭킹도 초기화되어 모두 처음부터 다시 겨뤄요.</div></li>
       <li><span class="kind">신규</span><div><b>새 게임 3개</b>까치와의 전쟁, 장둘기의 꿈, 찬둘기의 위태위태 후원품 상자 쌓기</div></li>
       <li><span class="kind">추가</span><div><b>동아리 운영 게임</b>6단계 스테이지와 돌발 상황, 엔딩이 생겼어요.</div></li>
       <li><span class="kind">추가</span><div><b>효과음</b>게임마다 어울리는 소리가 나요. 스피커 버튼으로 켜고 꺼요.</div></li>
@@ -102,7 +108,17 @@ footer button{font:inherit;font-weight:700;color:inherit;background:none;border:
     <button type="button" class="today" id="newsToday">오늘 다시 보지 않기</button>
   </div>
 </div>
-<script src="common.js?v=7"></script>
+<div class="news" id="week" role="dialog" aria-modal="true" aria-labelledby="weekTitle" hidden>
+  <div class="box">
+    <h2 id="weekTitle">금요일 주간 랭킹</h2>
+    <p class="date" id="weekDate"></p>
+    <ul id="weekList" aria-live="polite"></ul>
+    <p>일요일 밤까지 역전할 수 있어요!</p>
+    <button type="button" class="ok" id="weekOk">확인</button>
+    <button type="button" class="today" id="weekToday">오늘 다시 보지 않기</button>
+  </div>
+</div>
+<script src="common.js?v=9"></script>
 <script src="bgm.js?v=3"></script>
 <script>
 (function(){
@@ -134,20 +150,21 @@ footer button{font:inherit;font-weight:700;color:inherit;background:none;border:
   document.getElementById('games').innerHTML=h;
   BGM.play('home');
 
-  var tabs=document.getElementById('tabs'),cur=null,seq=0;
+  var tabs=document.getElementById('tabs'),cur=null,seq=0,weekly=true;
   tabs.innerHTML=PW.ORDER.map(function(id){return '<button role="tab" data-g="'+id+'" aria-selected="false">'+PW.GAMES[id].title+'</button>'}).join('');
   function sel(id){
     if(PW.ORDER.indexOf(id)<0)id='pigeon';
-    cur=id;var my=++seq;
+    cur=id;var my=++seq,week=weekly?PW.weekNow():0;
     Array.prototype.forEach.call(tabs.querySelectorAll('button'),function(b){b.setAttribute('aria-selected',b.getAttribute('data-g')===id?'true':'false')});
     document.getElementById('rsrc').textContent='불러오는 중…';
     document.getElementById('rlist').innerHTML='';
-    PW.top(id).then(function(res){
+    PW.top(id,week).then(function(res){
       if(my!==seq)return;
-      document.getElementById('rsrc').textContent=res.shared?'모두가 함께 보는 공용 TOP 10':res.note;
+      document.getElementById('rsrc').textContent=PW.caption(res,week);
       document.getElementById('rlist').innerHTML=PW.listHTML(id,res);
     });
   }
+  PW.modeTabs(document.getElementById('rmode'),function(w){weekly=w;sel(cur)});
   tabs.addEventListener('click',function(e){var b=e.target.closest('button[data-g]');if(b)sel(b.getAttribute('data-g'))});
   function fromHash(){
     var m=/^#rank-(\w+)$/.exec(location.hash||'');
@@ -159,16 +176,16 @@ footer button{font:inherit;font-weight:700;color:inherit;background:none;border:
 })();
 </script>
 <script>
-// 패치노트 팝업: 접속할 때 한 번 뜨고, "오늘 다시 보지 않기"를 누르면 그날은 안 뜸
-(function(){
-  var VER='2026-12-29-1'; // 패치노트를 새로 쓰면 이 값도 바꿀 것
-  var KEY='pw-news';
-  var box=document.getElementById('news'),ok=document.getElementById('newsOk'),today=document.getElementById('newsToday'),back=null;
-  // 기기 시각의 날짜까지 함께 저장해서, 자정이 지나거나 새 패치노트가 나오면 다시 뜸
-  function mark(){var d=new Date();return VER+'@'+d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
-  function seen(store){try{return window[store].getItem(KEY)===mark()}catch(e){return false}}
+// 첫 화면 팝업: 접속할 때 한 번 뜨고, "오늘 다시 보지 않기"를 누르면 그날은 안 뜸. ver이 바뀌면 다시 뜸
+function popup(id,ver,onOpen){
+  var KEY='pw-'+id;
+  var box=document.getElementById(id),ok=document.getElementById(id+'Ok'),today=document.getElementById(id+'Today'),back=null;
+  // 기기 시각의 날짜까지 함께 저장해서, 자정이 지나거나 새 내용이 나오면 다시 뜸
+  function mark(){var d=new Date();return ver+'@'+d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+  function has(store){try{return window[store].getItem(KEY)===mark()}catch(e){return false}}
   function set(store){try{window[store].setItem(KEY,mark())}catch(e){}}
   function open(){
+    if(onOpen)onOpen();
     back=document.activeElement;
     box.hidden=false;
     document.body.style.overflow='hidden';
@@ -189,9 +206,31 @@ footer button{font:inherit;font-weight:700;color:inherit;background:none;border:
     if(e.key==='Escape')close();
     else if(e.key==='Tab'){e.preventDefault();(document.activeElement===ok?today:ok).focus()}
   });
-  document.getElementById('newsOpen').addEventListener('click',open);
-  // 랭킹을 보러 온 링크(#rank-...)에서는 가리지 않음
-  if(!/^#rank-/.test(location.hash)&&!seen('localStorage')&&!seen('sessionStorage'))open();
+  return {open:open,seen:function(){return has('localStorage')||has('sessionStorage')}};
+}
+(function(){
+  var news=popup('news','2026-12-29-2'); // 패치노트를 새로 쓰면 이 값도 바꿀 것
+  document.getElementById('newsOpen').addEventListener('click',news.open);
+
+  // 금요일(한국 시간)에는 이번 주 게임별 1위를 알림
+  var w=PW.weekNow();
+  var week=popup('week','w'+w,function(){
+    document.getElementById('weekDate').textContent=PW.weekLabel(w);
+    var list=document.getElementById('weekList');
+    list.innerHTML=PW.ORDER.map(function(id){return '<li><div class="wk"><small>'+PW.GAMES[id].title+'</small><b>불러오는 중…</b></div><span class="pt"></span></li>'}).join('');
+    PW.ORDER.forEach(function(id,i){
+      PW.top(id,w).then(function(res){
+        var li=list.children[i],r=res.rows[0];
+        li.querySelector('b').textContent=!res.shared?'불러오지 못했어요':r?r.name:'아직 1위가 없어요';
+        li.querySelector('.pt').textContent=res.shared&&r?PW.GAMES[id].fmt(r.score):'';
+      });
+    });
+  });
+  // 랭킹을 보러 온 링크(#rank-...)에서는 가리지 않음. 한 번에 하나만 띄우고, 금요일에는 주간 랭킹이 먼저
+  if(/^#rank-/.test(location.hash))return;
+  var friday=new Date(Date.now()+9*3600000).getUTCDay()===5;
+  if(friday&&!week.seen())week.open();
+  else if(!news.seen())news.open();
 })();
 </script>
 </body>
