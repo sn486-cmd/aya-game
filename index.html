@@ -97,6 +97,7 @@ footer button{font:inherit;font-weight:700;color:inherit;background:none;border:
     <ul>
       <li><span class="kind">신규</span><div><b>주간 랭킹</b>매주 월요일에 새로 시작하고, 금요일마다 1위를 알려 드려요. 전체 랭킹도 초기화되어 모두 처음부터 다시 겨뤄요.</div></li>
       <li><span class="kind">신규</span><div><b>새 게임 3개</b>까치와의 전쟁, 장둘기의 꿈, 찬둘기의 위태위태 후원품 상자 쌓기</div></li>
+      <li><span class="kind">추가</span><div><b>동아리 운영 게임</b>6단계 스테이지와 돌발 상황, 엔딩이 생겼어요.</div></li>
       <li><span class="kind">추가</span><div><b>효과음</b>게임마다 어울리는 소리가 나요. 스피커 버튼으로 켜고 꺼요.</div></li>
       <li><span class="kind">추가</span><div><b>배경음악</b>게임과 단계마다 다른 음악이 나와요. 음표 버튼으로 켜고 꺼요. 인지의 제왕과 장둘기의 꿈은 새 곡으로 바뀌었어요.</div></li>
       <li><span class="kind">추가</span><div><b>장둘기의 꿈</b>층마다 보스전과 숨겨진 이야기, 부순 벽을 고치는 아이작둘기가 더해졌어요.</div></li>
@@ -135,7 +136,7 @@ footer button{font:inherit;font-weight:700;color:inherit;background:none;border:
     pigeon:['피하기 · 생존','위에서 쏟아지는 Aya 과장의 샤우팅을 피해 일둘기가 최대한 오래 버텨요. 단계를 넘길 때마다 목숨 +1!'],
     bookcafe:['퀴즈 · 10문제','시킨 대로 나올까요? 주문이 꼬이는 북카페에서 진짜로 나올 음료를 맞혀요.'],
     ring:['원터치 · 날기','비둘기 인지가 잃어버린 반지를 찾아 서류 더미 사이를 날아가요. 톡 누르면 날개짓!'],
-    club:['운영 · 타이밍','인지가 만든 동아리에 일을 시켜 라면, 과자, 급여계산, 주말알바까지 대신 해결해요.'],
+    club:['운영 · 스테이지','인지가 만든 동아리에 일을 시켜 라면, 과자, 급여계산, 주말알바까지 대신 해결해요. 점점 바빠지는 6단계를 넘기면 드디어 퇴근!'],
     parking:['퍼즐 · 스테이지','울리는 주차 민원 전화! 미로를 뚫고, 이중주차를 풀고, 갇힌 주차장에서 탈출해요.'],
     boxes:['원터치 · 균형','과자 4,000박스 도착! 좌우로 움직이는 바에서 상자를 떨어뜨려 무너지지 않게 최대한 높이 쌓아요.'],
     dream:['연타 · 눈치','장둘기의 소원은 복지관 무너뜨리기! 1번, 2번 비둘기 몰래 숟가락으로 지하 1층 기계실부터 5층 북카페까지 부수고, 층마다 나타나는 보스를 물리쳐요.'],
@@ -208,7 +209,7 @@ function popup(id,ver,onOpen){
   return {open:open,seen:function(){return has('localStorage')||has('sessionStorage')}};
 }
 (function(){
-  var news=popup('news','2026-12-29-1'); // 패치노트를 새로 쓰면 이 값도 바꿀 것
+  var news=popup('news','2026-12-29-2'); // 패치노트를 새로 쓰면 이 값도 바꿀 것
   document.getElementById('newsOpen').addEventListener('click',news.open);
 
   // 금요일(한국 시간)에는 이번 주 게임별 1위를 알림
