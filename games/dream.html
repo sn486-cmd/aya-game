@@ -107,6 +107,8 @@ const FIX_WAIT=1.1; // 마지막으로 부순 뒤 이만큼(초) 쉬면 나타�
 const FIX_BEAT=.45; // 망치질 간격(초)
 const fixRate=s=>.005+(s-FIX_FROM)*.0005; // 1초에 고치는 양(그 층 벽 전체에 대한 비율)
 const FIXER=['비교견적서 발급 무조건 가능합니다.','제가 고칠게요~','수의계약? 우리가 전문이죠.','여기 또 부서졌네?','감사합니다 독수리님!','뚝딱뚝딱~'];
+const fixTaps=s=>3+(s-FIX_FROM)*2; // 도망가게 하려면 부숴야 하는 횟수: 2층 3번, 3층 5번, 4층 7번, 5층 9번
+const HOLD=['잠시만요!','거의 다 됐어요!','아직 덜 고쳤어요!'];
 const FLEE=['앗!','아이고!','살살 좀요!'];
 const CATCH=['장둘기 씨, 지금 뭐 하세요?!','딱 걸렸어요!','그 손에 든 거 뭐예요?!'];
 
@@ -121,7 +123,7 @@ function setStage(i){
   // 벽돌이 사라지는 순서: 장둘기 앞쪽 아래부터 대충 번져 나감
   S.order=[];for(let y=0;y<7;y++)for(let x=0;x<8;x++)S.order.push({x,y,k:x*1.1+(6-y)*.9+Math.random()*3.2});
   S.order.sort((a,b)=>a.k-b.k);S.gone=0;
-  S.low=c.hp;S.idle=0;S.fix={on:false,show:0,x:0,y:0,beat:0,acc:0,line:'',n:rand(FIXER.length)}; // low: 벽이 가장 많이 부서졌을 때 남은 양
+  S.low=c.hp;S.idle=0;S.fix={on:false,show:0,x:0,y:0,beat:0,acc:0,taps:0,shake:0,line:'',n:rand(FIXER.length)}; // low: 벽이 가장 많이 부서졌을 때 남은 양
 }
 newRun();
 const watching=()=>S.g.some(g=>g.st==='look');
@@ -136,7 +138,7 @@ function hit(){
   if(w)return caught(w);
   if(watching())return;
   const p=Math.min(S.hp,TOOLS[S.tool].pow);
-  S.hp-=p;S.swing=.14;S.hits++;S.idle=0;if(S.fix.on)fixerFlee();
+  S.hp-=p;S.swing=.14;S.hits++;S.idle=0;if(S.fix.on)fixerTap();
   const got=Math.max(0,S.low-S.hp);S.low=Math.min(S.low,S.hp);S.pts+=got;S.score+=got; // 아이작둘기가 고친 만큼을 다시 부술 때는 점수가 없음
   const t=Math.max(S.time,Math.min(STAGES[S.stage].time+DIG_TIME_MAX,S.time+TOOLS[S.tool].dig));
   S.gain+=t-S.time;S.time=t;S.max=Math.max(S.max,t);
@@ -158,22 +160,28 @@ function fixSpot(){ // 고칠 벽돌 옆자리. 왼쪽 두 줄은 오른쪽에 �
   const b=S.order[Math.max(0,S.gone-1)],side=b.x<4?1:-1;
   return {x:BX+b.x*BW+BW/2+side*40,y:Math.min(FLOOR-28,BY+b.y*BH+BH/2),face:-side};
 }
+function fixerTap(){ // 여러 번 부숴야 도망감. 버티는 동안에도 벽은 부서지고, 아이작둘기도 계속 고침
+  const f=S.fix;f.taps--;f.shake=.18;
+  if(f.taps<=0)fixerFlee();else if(!f.held){f.held=true;f.line=HOLD[rand(HOLD.length)]}
+}
 function fixerFlee(){const f=S.fix;f.on=false;f.line=FLEE[rand(FLEE.length)];sfx('flee')}
 function updateFixer(dt){
   const f=S.fix;
+  f.shake=Math.max(0,f.shake-dt);
   f.show=Math.max(0,Math.min(1,f.show+(f.on?dt*4:-dt*2.2)));
   if(!f.on&&f.show>0){f.x+=260*dt;f.y-=200*dt}
   if(mode!=='play'||S.stage<FIX_FROM||S.safe>0)return; // 들켜서 손이 묶인 동안은 봐줌
   S.idle+=dt;
   if(!f.on){
     if(S.idle<FIX_WAIT||S.gone<1||f.show>0)return;
-    const p=fixSpot();f.on=true;f.x=p.x+70;f.y=p.y-50;f.face=p.face;f.beat=FIX_BEAT;f.acc=0;f.line=FIXER[f.n++%FIXER.length];sfx('fixer');
+    const p=fixSpot();f.on=true;f.held=false;f.taps=fixTaps(S.stage);f.x=p.x+70;f.y=p.y-50;f.face=p.face;f.beat=FIX_BEAT;f.acc=0;f.line=FIXER[f.n++%FIXER.length];sfx('fixer');
   }
   const p=fixSpot(),k=Math.min(1,dt*9);f.x+=(p.x-f.x)*k;f.y+=(p.y-f.y)*k;f.face=p.face;
-  f.beat-=dt;if(f.beat>0)return;
+  f.beat-=f.shake>0?dt*.5:dt;if(f.beat>0)return; // 맞는 동안은 손이 느려짐
   f.beat+=FIX_BEAT;sfx('fix',.94+Math.random()*.12);
-  const c=STAGES[S.stage],was=S.hp;S.hp=Math.min(c.hp,S.hp+c.hp*fixRate(S.stage)*FIX_BEAT);f.acc+=S.hp-was;
-  if(f.acc>=1){pop('수리 +'+Math.floor(f.acc),f.x-f.face*76,f.y+14,'#7bdff2',19);f.acc%=1}
+  const c=STAGES[S.stage];f.acc+=c.hp*fixRate(S.stage)*FIX_BEAT;
+  const n=Math.min(c.hp-S.hp,Math.floor(f.acc));f.acc%=1; // 점수에 소수점이 생기지 않게 정수로만 고침
+  if(n>0){S.hp+=n;pop('수리 +'+n,f.x-f.face*76,f.y+14,'#7bdff2',19)}
   S.gone=Math.min(S.gone,goneOf());
   if(S.gone<1)f.on=false; // 다 고쳤으면 돌아감
 }
@@ -291,7 +299,7 @@ function bossCleared(){
   mode='over';tune='clear';const s=S.stage,b=B.d;shop();
   if(B.n===TRUTH)return win();
   overlay(PIC.clear+'<h2>'+b.name+' 물리침!</h2><div class="call">“'+b.cry+'”</div><p>보너스 라이프 +1 (♥ '+S.lives+'개)<br>보스 +'+S.bonus+'P · 빠른 승리 +'+S.timeBonus+'점</p>'+
-    '<button class="up" id="up2" type="button"></button><div class="call">다음은 '+STAGES[s+1].name+'</div>'+(s+1===FIX_FROM?'<div class="how">이제부터 손을 놓고 있으면 <b>아이작둘기</b>가 나타나 부순 벽을 조금씩 고쳐요. 다시 부수면 도망가요! 고친 자리를 다시 부술 때는 점수가 없어요.</div>':'')+'<button id="go" type="button">계속 부수기</button>','clear');
+    '<button class="up" id="up2" type="button"></button><div class="call">다음은 '+STAGES[s+1].name+'</div>'+(s+1===FIX_FROM?'<div class="how">이제부터 손을 놓고 있으면 <b>아이작둘기</b>가 나타나 부순 벽을 고쳐요. 여러 번 부숴야 도망가고, 위층일수록 더 버텨요! 고친 자리는 다시 부숴도 점수가 없어요.</div>':'')+'<button id="go" type="button">계속 부수기</button>','clear');
   upgradeButton();hold($('go'));$('go').addEventListener('click',()=>{setStage(s+1);play()});
 }
 function upgradeButton(){
@@ -433,7 +441,7 @@ function drawFixing(){ // 고치는 중인 벽돌이 아래부터 차오름
 function drawFixer(){ // 아이작둘기: 허여멀건하게 화장한 비둘기, 망치
   const f=S.fix;if(f.show<=0)return;
   const s=1.45,k=f.on?Math.max(0,1-(FIX_BEAT-f.beat)/.16):0,y=f.y+Math.sin(clock*7)*2; // k: 방금 내려친 정도
-  ctx.save();ctx.globalAlpha=f.show;
+  ctx.save();ctx.globalAlpha=f.show;ctx.translate(Math.sin(clock*80)*f.shake*22,0);
   pigeon({x:f.x,y,s,face:f.face,body:'#dcd8d6',wing:'#a9a3b0',neck:'#8d86a8',face2:'#fff6f0'});
   ctx.translate(f.x,y);ctx.scale(s*f.face,s);ctx.lineJoin='round';ctx.strokeStyle='#1d1a14';ctx.lineWidth=2.2;
   // 화장: 볼터치, 아이섀도와 아이라인, 또렷한 눈썹, 부리 틴트
@@ -450,6 +458,10 @@ function drawFixer(){ // 아이작둘기: 허여멀건하게 화장한 비둘기
   ctx.save();ctx.globalAlpha=f.show;ctx.font='900 15px "Noto Sans KR",sans-serif';
   const w=Math.max(ctx.measureText(f.line).width,58)+18,bx=Math.max(96,Math.min(W-8-w,f.x-w/2)),by=Math.max(112,f.y-100);
   box(bx,by,w,42,10,'#fff',2.5);text('아이작둘기',bx+w/2,by+12,11,'#8a4f7d');text(f.line,bx+w/2,by+28,15,'#1d1a14');
+  if(f.on){ // 몇 번 더 부숴야 도망가는지: 발밑 칸
+    const n=fixTaps(S.stage),cw=8,x0=f.x-n*cw/2;ctx.fillStyle='#1d1a14';ctx.fillRect(x0-2,y+38,n*cw+3,11);
+    for(let i=0;i<n;i++){ctx.fillStyle=i<f.taps?'#ff4d6d':'#6b655a';ctx.fillRect(x0+i*cw,y+40,cw-1,7)}
+  }
   ctx.restore();
 }
 function drawGuard(g){
