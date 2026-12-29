@@ -243,5 +243,5 @@
     });
   }
 
-  window.PW = { GAMES: GAMES, ORDER: ORDER, top: top, listHTML: listHTML, modeTabs: modeTabs, caption: caption, weekNow: weekNow, gameOver: gameOver, esc: esc, lsGet: lsGet, lsSet: lsSet };
+  window.PW = { GAMES: GAMES, ORDER: ORDER, top: top, listHTML: listHTML, modeTabs: modeTabs, caption: caption, weekNow: weekNow, weekLabel: weekLabel, gameOver: gameOver, esc: esc, lsGet: lsGet, lsSet: lsSet };
 })();
